@@ -142,7 +142,7 @@ public sealed class BaselineTests
 
         Assert.Equal(0f, options!.Temperature);
         Assert.Equal(false, options.AdditionalProperties!["think"]);
-        Assert.False(options.AdditionalProperties.ContainsKey("num_ctx"));     // Chapter 2 leaves the context to the server
+        Assert.Equal(16384, options.AdditionalProperties["num_ctx"]);          // Chapter 3: explicit context, same as atlas-qwen3-16k
 
         Assert.Equal(["DOC-ADR-0023#0", "DOC-RB-refund-worker#0", "DOC-RB-invented#3"], entry.CitedIds);
         Assert.Contains("DOC-RB-invented#3", entry.UnsuppliedCitations);

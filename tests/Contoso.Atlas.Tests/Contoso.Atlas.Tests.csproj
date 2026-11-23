@@ -22,12 +22,15 @@
     <!-- The sample corpus, the prompts and the golden/label files are copied next to the test assembly. -->
     <None Include="..\..\corpus\**\*" Link="corpus\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\prompts\**\*" Link="prompts\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\modelfiles\**\*" Link="modelfiles\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Golden\**\*" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Labels\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup Label="Lab logic under test (compiled in; the lab projects themselves are not referenced)">
     <Compile Include="..\..\chapters\Chapter01-Why-Vector-Search-Isnt-Enough\CorpusInventory.cs" Link="Labs\Chapter01\CorpusInventory.cs" />
+    <Compile Include="..\..\chapters\Chapter03-Running-Models-Locally\CanaryExperiment.cs" Link="Labs\Chapter03\CanaryExperiment.cs" />
+    <Compile Include="..\..\chapters\Chapter03-Running-Models-Locally\ThroughputLab.cs" Link="Labs\Chapter03\ThroughputLab.cs" />
   </ItemGroup>
 
   <ItemGroup>

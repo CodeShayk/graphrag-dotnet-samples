@@ -34,7 +34,8 @@ public sealed partial class BaselineRag(
 
         var options = new ChatOptions { Temperature = 0f };
         options.AdditionalProperties ??= [];
-        options.AdditionalProperties["think"] = false;   // num_ctx still unset: see 2.6
+        options.AdditionalProperties["think"] = false;     // qwen3's hybrid thinking off (Section 3.3)
+        options.AdditionalProperties["num_ctx"] = 16384;   // must equal atlas-qwen3-16k's Modelfile value
 
         var stopwatch = Stopwatch.StartNew();
         ChatResponse response = await chat.GetResponseAsync(prompt, options, ct);

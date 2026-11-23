@@ -71,3 +71,4 @@ apart from its `.gitkeep`.
 |---|---|---|---|
 | 1 Why Vector Search Isn't Enough | `chapters/Chapter01-Why-Vector-Search-Isnt-Enough` | `inventory` | — |
 | 2 A Vector-RAG Baseline for Atlas | `chapters/Chapter02-Vector-RAG-Baseline` | `baseline --k 5 --k 20`, `summarize` | Ollama (`qwen3:8b`, `nomic-embed-text`) for `baseline` |
+| 3 Running Models Locally with Ollama | `chapters/Chapter03-Running-Models-Locally` | `throughput --slots N --model <tag> --num-ctx N`, `canary --model <tag> --num-ctx N`, `probe` | Ollama for `throughput` and `canary`; `probe` reads Chapter 2's k=20 log |
