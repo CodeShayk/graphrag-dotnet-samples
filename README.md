@@ -70,3 +70,4 @@ apart from its `.gitkeep`.
 | Chapter | Folder | Commands | Needs |
 |---|---|---|---|
 | 1 Why Vector Search Isn't Enough | `chapters/Chapter01-Why-Vector-Search-Isnt-Enough` | `inventory` | — |
+| 2 A Vector-RAG Baseline for Atlas | `chapters/Chapter02-Vector-RAG-Baseline` | `baseline --k 5 --k 20`, `summarize` | Ollama (`qwen3:8b`, `nomic-embed-text`) for `baseline` |
