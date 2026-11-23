@@ -31,6 +31,8 @@
     <Compile Include="..\..\chapters\Chapter01-Why-Vector-Search-Isnt-Enough\CorpusInventory.cs" Link="Labs\Chapter01\CorpusInventory.cs" />
     <Compile Include="..\..\chapters\Chapter03-Running-Models-Locally\CanaryExperiment.cs" Link="Labs\Chapter03\CanaryExperiment.cs" />
     <Compile Include="..\..\chapters\Chapter03-Running-Models-Locally\ThroughputLab.cs" Link="Labs\Chapter03\ThroughputLab.cs" />
+    <Compile Include="..\..\chapters\Shared\LabCorpus.cs;..\..\chapters\Shared\LabUnits.cs;..\..\chapters\Shared\LabPaths.cs;..\..\chapters\Shared\LabArgs.cs;..\..\chapters\Shared\OllamaServer.cs" Link="Labs\Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\..\chapters\Chapter06-Chunking-into-Text-Units\ChunkLab.cs;..\..\chapters\Chapter06-Chunking-into-Text-Units\MismatchLab.cs;..\..\chapters\Chapter06-Chunking-into-Text-Units\MismatchCommand.cs" Link="Labs\Chapter06\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

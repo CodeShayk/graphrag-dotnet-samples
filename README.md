@@ -74,3 +74,4 @@ apart from its `.gitkeep`.
 | 3 Running Models Locally with Ollama | `chapters/Chapter03-Running-Models-Locally` | `throughput --slots N --model <tag> --num-ctx N`, `canary --model <tag> --num-ctx N`, `probe` | Ollama for `throughput` and `canary`; `probe` reads Chapter 2's k=20 log |
 | 4 Provider-Agnostic AI Clients with Microsoft.Extensions.AI | `chapters/Chapter04-Provider-Agnostic-Clients` | `cache`, `swap` | Ollama with `atlas-qwen3-8k` / `atlas-qwen3-16k`; digests in `Atlas:Llm:<key>:Digest` |
 | 5 Parsing and Normalizing the Corpus | `chapters/Chapter05-Parsing-and-Normalizing` | `parse --corpus <folder> --report` | — |
+| 6 Chunking into Text Units | `chapters/Chapter06-Chunking-into-Text-Units` | `chunk --corpus <folder> --size N --overlap N`, `mismatch --sample N --seed N` | Ollama with `atlas-qwen3-8k` for `mismatch` |
