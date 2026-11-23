@@ -1,0 +1,2495 @@
+{
+ "description": "Chapter 7's labelled sample: 40 text units of atlas-corpus-v1.0 (the repository's sample corpus), chunked with chunker@v1 at 600/100 and drawn with seed 42 across the six document types (WIKI-0457 excluded; the lab extracts its units separately). For each unit: the entities and relationships the unit's body (not its context line) supports, names as written in the unit, accepted alias spellings, and the accepted types. Relationships follow extraction@v1's rule 4 (the source acts on the target). Written from the unit text without model output in view; extraction@v1 was not tuned on them.",
+ "chunkerVersion": "chunker@v1",
+ "size": 600,
+ "overlap": 100,
+ "seed": 42,
+ "units": [
+  {
+   "unitId": "8151c6c27fbad3f2",
+   "documentId": "DOC-ADR-0050",
+   "entities": [
+    {
+     "name": "tracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "secrets inventory",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "7259e971cb91594c",
+   "documentId": "DOC-CTR-NORTHWIND-2025",
+   "entities": [
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Northwind"
+     ]
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "5c1d293e5d8ba795",
+   "documentId": "DOC-HO-2025-W11",
+   "entities": [
+    {
+     "name": "Tomás",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ROS",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "DW",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-004",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "pay-gw",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "billing-svc",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "tracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-001",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "DW",
+     "target": "PM-2025-004"
+    },
+    {
+     "source": "PM-2025-004",
+     "target": "route-opt"
+    },
+    {
+     "source": "PM-2025-001",
+     "target": "tracker"
+    }
+   ]
+  },
+  {
+   "unitId": "e01c88b4d18453d6",
+   "documentId": "DOC-PM-2025-021",
+   "entities": [
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Northwind"
+     ]
+    },
+    {
+     "name": "ADR-0051",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Routing",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "TelemetryIngest",
+     "target": "Northwind Telematics"
+    },
+    {
+     "source": "ADR-0051",
+     "target": "circuit breaker"
+    }
+   ]
+  },
+  {
+   "unitId": "cac1051ba158491e",
+   "documentId": "DOC-RB-carrier-portal",
+   "entities": [
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ShipmentTracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Document store",
+     "types": [
+      "SERVICE",
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-007",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-018",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "CarrierPortal",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "CarrierPortal",
+     "target": "ShipmentTracker"
+    },
+    {
+     "source": "CarrierPortal",
+     "target": "Document store"
+    },
+    {
+     "source": "Customer Experience",
+     "target": "CarrierPortal"
+    }
+   ]
+  },
+  {
+   "unitId": "0ba054cb84a6f709",
+   "documentId": "DOC-WIKI-0390",
+   "entities": [
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Customer Experience",
+     "target": "CarrierPortal"
+    },
+    {
+     "source": "CarrierPortal",
+     "target": "PaymentsGateway"
+    }
+   ]
+  },
+  {
+   "unitId": "67f17132d29d3be7",
+   "documentId": "DOC-ADR-0012",
+   "entities": [
+    {
+     "name": "ADR-0023",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "31a27d27a6255d0b",
+   "documentId": "DOC-CTR-FABRIKAM-2024",
+   "entities": [
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "6742f80bea408232",
+   "documentId": "DOC-HO-2025-W47",
+   "entities": [
+    {
+     "name": "Tomás",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Northwind",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "telem-ingest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-021",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ADR-0051",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ROS",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-019",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "telem-ingest",
+     "target": "Northwind"
+    },
+    {
+     "source": "PM-2025-021",
+     "target": "telem-ingest"
+    },
+    {
+     "source": "PM-2025-019",
+     "target": "ROS"
+    }
+   ]
+  },
+  {
+   "unitId": "1d4e060556e760e1",
+   "documentId": "DOC-PM-2024-009",
+   "entities": [
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "route-opt"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": [
+      "D. Whitfield"
+     ]
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Routing",
+     "target": "RouteOptimizer"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "Routing"
+    }
+   ]
+  },
+  {
+   "unitId": "bf748a489598e931",
+   "documentId": "DOC-RB-refund-worker",
+   "entities": [
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    },
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Refund queue",
+     "types": [
+      "SERVICE",
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ADR-0023",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ADR-0051",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "RefundWorker",
+     "target": "Fabrikam Payments"
+    },
+    {
+     "source": "RefundWorker",
+     "target": "BillingService"
+    },
+    {
+     "source": "RefundWorker",
+     "target": "Refund queue"
+    },
+    {
+     "source": "Finance Engineering",
+     "target": "RefundWorker"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "RefundWorker"
+    }
+   ]
+  },
+  {
+   "unitId": "62f4a6ff5b22cebd",
+   "documentId": "DOC-WIKI-0205",
+   "entities": [
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": [
+      "dwhitfield"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "route-opt",
+      "ROS"
+     ]
+    },
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Dana Whitfield",
+     "target": "RouteOptimizer"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "Routing",
+     "target": "RouteOptimizer"
+    }
+   ]
+  },
+  {
+   "unitId": "8ae52a3e615e804a",
+   "documentId": "DOC-ADR-0048",
+   "entities": [
+    {
+     "name": "ADR-0051",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "762ab07698d377b8",
+   "documentId": "DOC-HO-2025-W29",
+   "entities": [
+    {
+     "name": "Tomás",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "telem-ingest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus Bell",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": [
+      "Marcus"
+     ]
+    },
+    {
+     "name": "PM-2025-011",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "route-opt",
+     "target": "telem-ingest"
+    },
+    {
+     "source": "PM-2025-011",
+     "target": "route-opt"
+    }
+   ]
+  },
+  {
+   "unitId": "b522fc94d4a1725a",
+   "documentId": "DOC-PM-2025-016",
+   "entities": [
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Routing",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "TelemetryIngest",
+     "target": "Northwind Telematics"
+    }
+   ]
+  },
+  {
+   "unitId": "a0c896fef6e2ca2e",
+   "documentId": "DOC-RB-route-optimizer",
+   "entities": [
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus Bell",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt-staging",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "telem-ingest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Map-tile store",
+     "types": [
+      "SERVICE",
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-011",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-004",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-019",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "route-opt",
+     "target": "telem-ingest"
+    },
+    {
+     "source": "route-opt",
+     "target": "Map-tile store"
+    },
+    {
+     "source": "Routing",
+     "target": "route-opt"
+    },
+    {
+     "source": "Marcus Bell",
+     "target": "route-opt"
+    }
+   ]
+  },
+  {
+   "unitId": "9a9b066378139116",
+   "documentId": "DOC-WIKI-0088",
+   "entities": [
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "billing-svc"
+     ]
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Ledger database",
+     "types": [
+      "SERVICE",
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "BillingService",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Finance Engineering",
+     "target": "BillingService"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "BillingService"
+    },
+    {
+     "source": "BillingService",
+     "target": "Ledger database"
+    }
+   ]
+  },
+  {
+   "unitId": "a7ecab148f9314ed",
+   "documentId": "DOC-ADR-0051",
+   "entities": [
+    {
+     "name": "ADR-0048",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-014",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "pay-gw",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "PaymentsGateway"
+     ]
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    },
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "pay-gw",
+     "target": "Fabrikam Payments"
+    },
+    {
+     "source": "PM-2025-014",
+     "target": "pay-gw"
+    }
+   ]
+  },
+  {
+   "unitId": "e299d7f94182cd11",
+   "documentId": "DOC-HO-2025-W37",
+   "entities": [
+    {
+     "name": "Tomas",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "billing-svc",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ADR-0050",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ROS",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "pay-gw",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "7e3131eb0b8e67a6",
+   "documentId": "DOC-PM-2025-017",
+   "entities": [
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Finance Engineering",
+     "target": "BillingService"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "Finance Engineering"
+    }
+   ]
+  },
+  {
+   "unitId": "6420de026f66d71a",
+   "documentId": "DOC-RB-payments-gateway",
+   "entities": [
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "pay-gw"
+     ]
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    },
+    {
+     "name": "ADR-0023",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ADR-0051",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Payment webhook queue",
+     "types": [
+      "SERVICE",
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-012",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-014",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "PaymentsGateway",
+     "target": "Fabrikam Payments"
+    },
+    {
+     "source": "PaymentsGateway",
+     "target": "Payment webhook queue"
+    },
+    {
+     "source": "BillingService",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "CarrierPortal",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Payments Platform",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "PaymentsGateway"
+    }
+   ]
+  },
+  {
+   "unitId": "449bca45cf71b380",
+   "documentId": "DOC-WIKI-0311",
+   "entities": [
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "tracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "tracker",
+     "target": "TelemetryIngest"
+    }
+   ]
+  },
+  {
+   "unitId": "8504ea35fc20ecf3",
+   "documentId": "DOC-ADR-0023",
+   "entities": [
+    {
+     "name": "ADR-0012",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "pay-gw"
+     ]
+    },
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "PaymentsGateway",
+     "target": "Fabrikam Payments"
+    },
+    {
+     "source": "Payments Platform",
+     "target": "PaymentsGateway"
+    }
+   ]
+  },
+  {
+   "unitId": "67c06695ed5a8402",
+   "documentId": "DOC-HO-2025-W38",
+   "entities": [
+    {
+     "name": "Tomás",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "pay-gw",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "DW",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": [
+      "Dana W."
+     ]
+    },
+    {
+     "name": "PM-2025-014",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Eng",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "DW",
+     "target": "PM-2025-014"
+    },
+    {
+     "source": "PM-2025-014",
+     "target": "pay-gw"
+    },
+    {
+     "source": "pay-gw",
+     "target": "Fabrikam"
+    }
+   ]
+  },
+  {
+   "unitId": "4d4f6fb24ee29053",
+   "documentId": "DOC-PM-2025-022",
+   "entities": [
+    {
+     "name": "ShipmentTracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "tracker"
+     ]
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Customer Experience",
+     "target": "ShipmentTracker"
+    }
+   ]
+  },
+  {
+   "unitId": "08d63426cf30348a",
+   "documentId": "DOC-RB-telemetry-ingest",
+   "entities": [
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    },
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Northwind"
+     ]
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "tracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Position store",
+     "types": [
+      "SERVICE",
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-021",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-005",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PM-2025-016",
+     "types": [
+      "INCIDENT"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "TelemetryIngest",
+     "target": "Northwind Telematics"
+    },
+    {
+     "source": "TelemetryIngest",
+     "target": "Position store"
+    },
+    {
+     "source": "Routing",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "route-opt",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "tracker",
+     "target": "TelemetryIngest"
+    }
+   ]
+  },
+  {
+   "unitId": "a89d60822e8fd979",
+   "documentId": "DOC-WIKI-0412",
+   "entities": [
+    {
+     "name": "Grace Lindqvist",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "route-opt",
+      "ROS",
+      "Route Optimization Service"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus Bell",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "pay-gw"
+     ]
+    },
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "billing-svc"
+     ]
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    },
+    {
+     "name": "ShipmentTracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "tracker"
+     ]
+    },
+    {
+     "name": "ADR-0044",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Routing",
+     "target": "RouteOptimizer"
+    },
+    {
+     "source": "Marcus Bell",
+     "target": "RouteOptimizer"
+    },
+    {
+     "source": "Payments Platform",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Finance Engineering",
+     "target": "RefundWorker"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "RefundWorker"
+    },
+    {
+     "source": "Finance Engineering",
+     "target": "BillingService"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "BillingService"
+    },
+    {
+     "source": "Customer Experience",
+     "target": "CarrierPortal"
+    },
+    {
+     "source": "Routing",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "Customer Experience",
+     "target": "ShipmentTracker"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "Payments Platform"
+    }
+   ]
+  },
+  {
+   "unitId": "3c435a3a40b2376a",
+   "documentId": "DOC-ADR-0037",
+   "entities": [
+    {
+     "name": "OpenTelemetry",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "pay-gw",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": []
+  },
+  {
+   "unitId": "120da872c17f7b36",
+   "documentId": "DOC-HO-2025-W27",
+   "entities": [
+    {
+     "name": "Tomás",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "DW",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "pay-gw",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus Bell",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "route-opt",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ROS",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Eng",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "telem-ingest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "DW",
+     "target": "Payments Platform"
+    },
+    {
+     "source": "DW",
+     "target": "pay-gw"
+    },
+    {
+     "source": "Marcus Bell",
+     "target": "route-opt"
+    },
+    {
+     "source": "Finance Eng",
+     "target": "RefundWorker"
+    }
+   ]
+  },
+  {
+   "unitId": "93ea6164da40c47c",
+   "documentId": "DOC-PM-2025-002",
+   "entities": [
+    {
+     "name": "BillingService",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "billing-svc"
+     ]
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "pay-gw"
+     ]
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "BillingService",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Finance Engineering",
+     "target": "BillingService"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "Finance Engineering"
+    }
+   ]
+  },
+  {
+   "unitId": "154e01d45cf47247",
+   "documentId": "DOC-WIKI-0142",
+   "entities": [
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Return Order Service",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "ROS"
+     ]
+    },
+    {
+     "name": "ShipmentTracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Return Order Service",
+     "target": "ShipmentTracker"
+    },
+    {
+     "source": "Return Order Service",
+     "target": "CarrierPortal"
+    },
+    {
+     "source": "Customer Experience",
+     "target": "Return Order Service"
+    }
+   ]
+  },
+  {
+   "unitId": "d23c78d6d96d4e4f",
+   "documentId": "DOC-ADR-0044",
+   "entities": [
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus Bell",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Finance Engineering",
+     "target": "RefundWorker"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "RefundWorker"
+    },
+    {
+     "source": "Payments Platform",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "Payments Platform"
+    },
+    {
+     "source": "Marcus Bell",
+     "target": "RouteOptimizer"
+    }
+   ]
+  },
+  {
+   "unitId": "2e9105efb2f69b6f",
+   "documentId": "DOC-PM-2025-014",
+   "entities": [
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "pay-gw"
+     ]
+    },
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": [
+      "DW"
+     ]
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "ADR-0051",
+     "types": [
+      "DECISION"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Payments Platform",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "PaymentsGateway",
+     "target": "Fabrikam Payments"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "Payments Platform"
+    }
+   ]
+  },
+  {
+   "unitId": "a9a799f5a2a6ae4c",
+   "documentId": "DOC-PM-2025-003",
+   "entities": [
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Customer Experience",
+     "target": "CarrierPortal"
+    }
+   ]
+  },
+  {
+   "unitId": "00702a867282a64e",
+   "documentId": "DOC-PM-2025-012",
+   "entities": [
+    {
+     "name": "PaymentsGateway",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "pay-gw"
+     ]
+    },
+    {
+     "name": "Payments Platform",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Dana Whitfield",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam Payments",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Fabrikam"
+     ]
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Payments Platform",
+     "target": "PaymentsGateway"
+    },
+    {
+     "source": "Dana Whitfield",
+     "target": "Payments Platform"
+    },
+    {
+     "source": "PaymentsGateway",
+     "target": "Fabrikam Payments"
+    }
+   ]
+  },
+  {
+   "unitId": "c497a88c354e7338",
+   "documentId": "DOC-PM-2025-005",
+   "entities": [
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Northwind Telematics",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": [
+      "Northwind"
+     ]
+    },
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Routing",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "TelemetryIngest",
+     "target": "Northwind Telematics"
+    }
+   ]
+  },
+  {
+   "unitId": "22b6e3bb423adb2f",
+   "documentId": "DOC-PM-2025-015",
+   "entities": [
+    {
+     "name": "ShipmentTracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "tracker"
+     ]
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "Customer Experience",
+     "target": "ShipmentTracker"
+    }
+   ]
+  },
+  {
+   "unitId": "9e8db5f0a791f715",
+   "documentId": "DOC-PM-2025-011",
+   "entities": [
+    {
+     "name": "RouteOptimizer",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "route-opt",
+      "ROS"
+     ]
+    },
+    {
+     "name": "TelemetryIngest",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "telem-ingest"
+     ]
+    },
+    {
+     "name": "Routing",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Marcus Bell",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "RouteOptimizer",
+     "target": "TelemetryIngest"
+    },
+    {
+     "source": "Routing",
+     "target": "RouteOptimizer"
+    },
+    {
+     "source": "Marcus Bell",
+     "target": "Routing"
+    }
+   ]
+  },
+  {
+   "unitId": "0bed102ca372f581",
+   "documentId": "DOC-PM-2025-013",
+   "entities": [
+    {
+     "name": "RefundWorker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Finance Engineering",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Priya Raman",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Fabrikam",
+     "types": [
+      "VENDOR"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "RefundWorker",
+     "target": "Fabrikam"
+    },
+    {
+     "source": "Finance Engineering",
+     "target": "RefundWorker"
+    },
+    {
+     "source": "Priya Raman",
+     "target": "Finance Engineering"
+    }
+   ]
+  },
+  {
+   "unitId": "f6b63be3c5485ccf",
+   "documentId": "DOC-PM-2025-008",
+   "entities": [
+    {
+     "name": "ShipmentTracker",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": [
+      "tracker"
+     ]
+    },
+    {
+     "name": "CarrierPortal",
+     "types": [
+      "SERVICE"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Customer Experience",
+     "types": [
+      "TEAM"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "Tomás Rivera",
+     "types": [
+      "PERSON"
+     ],
+     "aliases": []
+    },
+    {
+     "name": "circuit breaker",
+     "types": [
+      "TECHNOLOGY"
+     ],
+     "aliases": []
+    }
+   ],
+   "relationships": [
+    {
+     "source": "ShipmentTracker",
+     "target": "CarrierPortal"
+    },
+    {
+     "source": "Customer Experience",
+     "target": "ShipmentTracker"
+    },
+    {
+     "source": "Customer Experience",
+     "target": "CarrierPortal"
+    }
+   ]
+  }
+ ]
+}

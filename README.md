@@ -75,3 +75,4 @@ apart from its `.gitkeep`.
 | 4 Provider-Agnostic AI Clients with Microsoft.Extensions.AI | `chapters/Chapter04-Provider-Agnostic-Clients` | `cache`, `swap` | Ollama with `atlas-qwen3-8k` / `atlas-qwen3-16k`; digests in `Atlas:Llm:<key>:Digest` |
 | 5 Parsing and Normalizing the Corpus | `chapters/Chapter05-Parsing-and-Normalizing` | `parse --corpus <folder> --report` | — |
 | 6 Chunking into Text Units | `chapters/Chapter06-Chunking-into-Text-Units` | `chunk --corpus <folder> --size N --overlap N`, `mismatch --sample N --seed N` | Ollama with `atlas-qwen3-8k` for `mismatch` |
+| 7 Extracting Entities and Relationships with an LLM | `chapters/Chapter07-Extracting-Entities` | `extract --sample N --gleanings 0\|1`, `extract --corpus <folder> --gleanings 1`, `score --labels <folder>`, `flags --corpus <folder>` | Ollama with `atlas-qwen3-8k` for `extract` |

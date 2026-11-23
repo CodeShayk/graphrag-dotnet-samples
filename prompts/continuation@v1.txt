@@ -1,0 +1,3 @@
+prompt: continuation@v1
+Does the excerpt still name entities or relationships that neither answer
+includes? Reply with true or false in the one field the reply allows.

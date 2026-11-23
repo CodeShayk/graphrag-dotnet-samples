@@ -1,0 +1,4 @@
+prompt: gleaning@v1
+Check the excerpt again. Return only entities and relationships that it names
+and your previous answer left out, in the same schema. Relationships may refer
+to entities from your previous answer. If nothing was left out, return empty lists.

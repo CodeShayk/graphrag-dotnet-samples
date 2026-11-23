@@ -1,23 +1,25 @@
+using System.ComponentModel;
+
 namespace Contoso.Atlas.Core.Extraction;
 
-// Chapter 4's draft extraction records. They are partial so Chapter 7 can extend the contract
-// (more members, stricter validation) in its own files without changing these declarations.
-public sealed partial record ExtractedEntity(string Name, string Type, string Description);
-public sealed partial record ExtractedRelationship(string Source, string Target, string Description, int Strength);
-public sealed partial record ExtractionResult(List<ExtractedEntity> Entities, List<ExtractedRelationship> Relationships)
+public static class EntityTypes
 {
-    private static readonly HashSet<string> Types =
-        ["SERVICE", "TEAM", "PERSON", "VENDOR", "INCIDENT", "DECISION", "TECHNOLOGY"];
-
-    public IReadOnlyList<string> Validate()
-    {
-        var names = Entities.Select(e => e.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return
-        [
-            .. Entities.Where(e => !Types.Contains(e.Type))
-                .Select(e => $"Entity '{e.Name}' has type '{e.Type}', which is not in the list."),
-            .. Relationships.Where(r => !names.Contains(r.Source) || !names.Contains(r.Target))
-                .Select(r => $"Relationship '{r.Source}' -> '{r.Target}' names an entity you did not list."),
-        ];
-    }
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+        { "SERVICE", "TEAM", "PERSON", "VENDOR", "INCIDENT", "DECISION", "TECHNOLOGY" };
 }
+
+// ExtractionResult stays partial: Chapter 4's draft Validate() lives in ExtractionResult.Draft.cs.
+public sealed record ExtractedEntity(
+    [property: Description("Name as written in the excerpt")] string Name,
+    [property: Description("One of the listed entity types, in capitals")] string Type,
+    [property: Description("What the excerpt says about it, in one or two sentences")] string Description);
+
+public sealed record ExtractedRelationship(
+    [property: Description("Source entity name, as listed in entities")] string Source,
+    [property: Description("Target entity name, as listed in entities")] string Target,
+    [property: Description("How the two are related, according to the excerpt")] string Description,
+    [property: Description("1 = implied, 10 = stated outright")] int Strength);
+
+public sealed partial record ExtractionResult(
+    List<ExtractedEntity> Entities,
+    List<ExtractedRelationship> Relationships);

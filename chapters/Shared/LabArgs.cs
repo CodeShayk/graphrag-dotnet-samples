@@ -74,6 +74,12 @@ public sealed class LabArgs
 
     public int IntOrDefault(string name, int fallback) => Single(name) is { } value ? ToInt(name, value) : fallback;
 
+    /// <summary>A whole number that may be zero, such as <c>--gleanings 0</c>.</summary>
+    public int CountOrDefault(string name, int fallback) =>
+        Single(name) is not { } value ? fallback
+        : int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) && number >= 0 ? number
+        : throw new LabUsageException($"Option '--{name}' needs a whole number of 0 or more, not '{value}'.");
+
     public IReadOnlyList<int> Ints(string name) => [.. All(name).Select(v => ToInt(name, v))];
 
     private static int ToInt(string name, string value) =>

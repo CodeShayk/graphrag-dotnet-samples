@@ -44,7 +44,7 @@ builder.Services.AddOptions<AtlasOptions>().Bind(section).PostConfigure(o =>
     if (parsed.Command == "chunk")
     {
         o.Chunking.Size = parsed.IntOrDefault("size", o.Chunking.Size);
-        o.Chunking.Overlap = parsed.Single("overlap") is { } value && value == "0" ? 0 : parsed.IntOrDefault("overlap", o.Chunking.Overlap);
+        o.Chunking.Overlap = parsed.CountOrDefault("overlap", o.Chunking.Overlap);
     }
 });
 builder.Services.AddAtlasChunking();
