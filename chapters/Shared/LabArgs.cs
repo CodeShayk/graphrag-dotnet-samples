@@ -5,6 +5,7 @@ namespace Contoso.Atlas.Labs;
 /// <summary>
 /// A deliberately small command-line parser for the chapter labs: one subcommand followed by
 /// <c>--name value</c> options. An option may repeat (<c>--k 5 --k 20</c>); <c>--help</c> prints usage.
+/// Options named in <c>flags</c> take no value (<c>parse --report</c>).
 /// </summary>
 public sealed class LabArgs
 {
@@ -16,7 +17,8 @@ public sealed class LabArgs
 
     public bool HelpRequested { get; private set; }
 
-    public static LabArgs Parse(string[] args, IReadOnlyDictionary<string, IReadOnlySet<string>> commands)
+    public static LabArgs Parse(string[] args, IReadOnlyDictionary<string, IReadOnlySet<string>> commands,
+        IReadOnlySet<string>? flags = null)
     {
         if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
             return new LabArgs(null) { HelpRequested = true };
@@ -36,6 +38,11 @@ public sealed class LabArgs
             var name = arg[2..];
             if (!allowed.Contains(name))
                 throw new LabUsageException($"Command '{command}' has no option '--{name}'.");
+            if (flags?.Contains(name) == true)
+            {
+                if (!parsed._options.ContainsKey(name)) parsed._options[name] = ["true"];
+                continue;
+            }
             if (i + 1 >= args.Length || args[i + 1].StartsWith("--", StringComparison.Ordinal))
                 throw new LabUsageException($"Option '--{name}' needs a value.");
 
@@ -56,6 +63,9 @@ public sealed class LabArgs
             [var one] => one,
             _ => throw new LabUsageException($"Option '--{name}' may be given only once."),
         };
+
+    /// <summary>True when a value-less flag such as <c>--report</c> was given.</summary>
+    public bool Flag(string name) => _options.ContainsKey(name);
 
     public string Required(string name) =>
         Single(name) ?? throw new LabUsageException($"Option '--{name}' is required.");

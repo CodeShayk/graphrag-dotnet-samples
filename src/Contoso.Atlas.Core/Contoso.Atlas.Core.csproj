@@ -18,6 +18,9 @@
     <PackageReference Include="DocumentFormat.OpenXml" />
     <!-- The PdfPig package's id is "PdfPig"; its assemblies and namespaces are UglyToad.PdfPig. -->
     <PackageReference Include="PdfPig" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="YamlDotNet" />
+    <PackageReference Include="System.Numerics.Tensors" />
   </ItemGroup>
 
   <ItemGroup>

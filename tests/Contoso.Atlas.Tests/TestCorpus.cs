@@ -12,10 +12,10 @@ public static partial class TestCorpus
 
     public static string AclManifestPath => Path.Combine(Root, "acl.json");
 
-    /// <summary>Every document file in the corpus (acl.json excluded).</summary>
+    /// <summary>Every document file in the corpus (the acl.json and aliases.json manifests excluded).</summary>
     public static IReadOnlyList<string> Files =>
         [.. Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories)
-            .Where(f => !string.Equals(Path.GetFileName(f), "acl.json", StringComparison.Ordinal))
+            .Where(f => Path.GetFileName(f) is not ("acl.json" or "aliases.json"))
             .Order(StringComparer.Ordinal)];
 
     /// <summary>The path of the document whose corpus id (file name without extension) is <paramref name="corpusId"/>.</summary>

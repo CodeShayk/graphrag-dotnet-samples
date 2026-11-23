@@ -1,0 +1,3 @@
+row: Measure=Monthly availability; Commitment=99.95%
+row: Measure=Service credit; Commitment=5% of the monthly fee for each 0.05% shortfall
+row: Measure=Credit cap; Commitment=25% of the monthly fee
