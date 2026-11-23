@@ -1,0 +1,22 @@
+@header CTR-NORTHWIND-2025 Telematics Services Agreement
+@header2 CONFIDENTIAL - Finance Engineering restricted
+# Telematics Services Agreement
+This agreement is made between Contoso Logistics ("Contoso") and Northwind Telematics ("Northwind") and takes effect on 2025-02-01.
+@columns
+1. Services. Northwind supplies vehicle GPS positions and sensor readings for Contoso's fleet through its telemetry API.
+2. Devices. Northwind installs and maintains the telematics devices in every vehicle Contoso registers with it.
+3. Access. Contoso authenticates with an API key and a client certificate. Northwind gives 30 days' notice before either expires.
+4. Data. Telemetry data belongs to Contoso. Northwind keeps it for 90 days and deletes it afterwards.
+5. Term. The agreement runs for two years and renews for one-year periods unless either party gives 60 days' notice.
+6. Incidents. Northwind publishes incidents on its status page and notifies Contoso's operations mailbox.
+@endcolumns
+@pagebreak
+## Schedule B: Service levels
+Northwind measures delivery latency from device reading to API availability.
+| Measure | Commitment |
+| Telemetry delivery latency | p95 within 30 seconds |
+@pagebreak
+| Monthly availability | 99.9% |
+Missed service levels are reviewed in the quarterly business review.
+## Signatures
+Signed for Contoso Logistics and for Northwind Telematics.

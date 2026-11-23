@@ -1,0 +1,12 @@
+# TelemetryIngest runbook
+Owner: Routing. Last reviewed: 2025-11-24.
+TelemetryIngest (telem-ingest) receives vehicle GPS and sensor feeds from Northwind Telematics and serves current positions to route-opt and tracker.
+## Dependencies
+| Service | Dependency | Type |
+| TelemetryIngest | Northwind Telematics | direct |
+| TelemetryIngest | Position store | direct |
+## Alerts and first response
+Feed lag above 5 minutes: check whether the circuit breaker on the Northwind client is open. When it is open, telem-ingest serves last known positions; wait for Northwind to recover (PM-2025-021).
+401 or TLS errors from Northwind: the API key or the mTLS client certificate may have expired (PM-2025-005, PM-2025-016).
+## Escalation
+Page the Routing on-call.

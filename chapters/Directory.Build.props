@@ -1,0 +1,18 @@
+<Project>
+  <!-- Settings shared by every chapter lab. Each lab is a console project that references only src/ projects. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <!-- "dotnet run" with a lab project runs inside the lab folder, so the host finds the lab's appsettings.json.
+         Relative paths given on the command line are resolved against the repository root (LabPaths.Resolve). -->
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Small helpers every lab uses: argument parsing, repository paths, Ollama server checks. -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

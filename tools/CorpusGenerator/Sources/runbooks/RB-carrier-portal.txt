@@ -1,0 +1,14 @@
+# CarrierPortal runbook
+Owner: Customer Experience. Last reviewed: 2025-10-20.
+CarrierPortal is the web portal carriers use to register, upload documents, accept loads and receive payouts.
+## Dependencies
+| Service | Dependency | Type |
+| CarrierPortal | PaymentsGateway | direct |
+| ^ | ShipmentTracker | direct |
+| ^ | Document store | direct |
+CarrierPortal calls PaymentsGateway to set up carrier payout details and to show payout status. If PaymentsGateway is unavailable, carrier onboarding stops at the payout step and payout pages show an error.
+## Alerts and first response
+Sign-in failures for all carriers: check the SAML signing certificate expiry first (see PM-2025-007).
+Upload errors: check document store disk usage (see PM-2025-018).
+## Escalation
+Page the Customer Experience on-call.

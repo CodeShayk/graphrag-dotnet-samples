@@ -1,0 +1,23 @@
+@header CTR-FABRIKAM-2024 Master Services Agreement
+@header2 CONFIDENTIAL - Finance Engineering restricted
+# Master Services Agreement: Card and Payout Processing
+This agreement is made between Contoso Logistics ("Contoso") and Fabrikam Payments ("Fabrikam") and takes effect on 2024-01-15.
+@columns
+1. Services. Fabrikam provides card authorization, capture, refunds, carrier payouts and payment webhooks to Contoso through its published APIs.
+2. Integration. Contoso integrates through a single gateway service and keeps its credentials confidential. Fabrikam announces certificate rotations at least 30 days in advance.
+3. Support. Fabrikam provides a 24-hour support line for severity 1 issues and responds within 30 minutes.
+4. Data protection. Each party processes payment data only to perform this agreement and in line with the applicable card network rules.
+5. Term. The agreement runs for three years and renews for one-year periods unless either party gives 90 days' notice.
+6. Rate limits. Fabrikam may throttle traffic that exceeds the agreed request rate and notifies Contoso when it does.
+@endcolumns
+@pagebreak
+## Schedule A: Service levels
+Fabrikam measures availability monthly at its API edge. Service credits are Contoso's sole remedy for missed service levels.
+| Measure | Commitment |
+| Monthly availability | 99.95% |
+@pagebreak
+| Service credit | 5% of the monthly fee for each 0.05% shortfall |
+| Credit cap | 25% of the monthly fee |
+Credits are applied to the invoice that follows the month in which the shortfall occurred.
+## Signatures
+Signed for Contoso Logistics and for Fabrikam Payments.

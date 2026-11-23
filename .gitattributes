@@ -1,0 +1,4 @@
+# Keep the sample corpus byte-for-byte: some handoff notes are deliberately Windows-1252.
+corpus/** -text
+*.docx binary
+*.pdf binary

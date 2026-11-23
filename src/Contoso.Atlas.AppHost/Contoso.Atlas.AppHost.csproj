@@ -1,0 +1,14 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <UserSecretsId>contoso-atlas-apphost</UserSecretsId>
+    <!-- ASPIRE010: the minimal AppHost runs without the Aspire CLI bundle until Chapter 19 sets up orchestration. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Contoso.Atlas.Api\Contoso.Atlas.Api.csproj" />
+  </ItemGroup>
+
+</Project>

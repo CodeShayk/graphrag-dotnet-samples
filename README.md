@@ -1,0 +1,72 @@
+# GraphRAG in Action — companion code (Contoso Atlas)
+
+This repository is the companion code for *GraphRAG in Action*. It builds **Contoso Atlas**, an assistant that
+answers questions over Contoso Logistics' engineering documents with local models, chapter by chapter: from a plain
+vector-RAG baseline (Chapter 2) to a routed GraphRAG service under Aspire (Chapter 21). Everything runs locally on
+Ollama. Contoso, its people, services, vendors and documents are fictional.
+
+A git tag marks the state of the repository at the end of each chapter (`chapter-01`, `chapter-02`, ...), so you
+can check out any checkpoint:
+
+```bash
+git checkout chapter-02
+```
+
+## Prerequisites
+
+- **.NET 10 SDK** (`global.json` pins 10.0.100 and rolls forward to later feature bands).
+- **Ollama** (from Chapter 2) on `http://localhost:11434`, with the two models the book uses:
+
+  ```bash
+  ollama pull qwen3:8b
+  ollama pull nomic-embed-text
+  ```
+
+  Start the server with two slots and cloud models off (`OLLAMA_NUM_PARALLEL=2`, `OLLAMA_NO_CLOUD=1`; Chapter 3).
+- **Docker** (from Chapter 9) for Neo4j and PostgreSQL. Their passwords come from `dotnet user-secrets` or
+  environment variables, never from `appsettings.json`.
+
+## Build and test
+
+```bash
+dotnet build GraphRagInAction.sln -c Release
+dotnet test GraphRagInAction.sln --filter "Category!=RequiresOllama&Category!=RequiresNeo4j&Category!=RequiresPostgres"
+```
+
+The default test run is offline and deterministic. Tests that need a live service carry the trait
+`Category=RequiresOllama`, `RequiresNeo4j` or `RequiresPostgres`; run them by dropping that part of the filter
+once the service is up.
+
+## Layout
+
+```text
+global.json                  .NET 10 SDK pin
+Directory.Build.props        net10.0, C# 14, nullable, warnings as errors
+Directory.Packages.props     every package version (central package management)
+GraphRagInAction.sln
+corpus/atlas-corpus-v1.0/    the sample corpus (52 documents; see corpus/README.md)
+prompts/                     versioned prompt files, e.g. baseline-answer@v1.txt
+modelfiles/                  Ollama Modelfiles for the derived models (Chapter 3)
+src/
+  Contoso.Atlas.Core/          options, baseline, LLM clients, and later parsing, chunking, extraction, storage, search
+  Contoso.Atlas.Indexer/       indexing host (pipeline from Chapter 13)
+  Contoso.Atlas.Api/           query host (endpoints from Chapters 13-19)
+  Contoso.Atlas.ServiceDefaults/ OpenTelemetry, health checks, resilience defaults
+  Contoso.Atlas.AppHost/       Aspire 13.x AppHost (minimal until Chapter 19)
+tests/Contoso.Atlas.Tests/   unit, golden-file and integration tests (Golden/, Labels/)
+chapters/ChapterNN-<slug>/   one small lab console per chapter, with README.md, appsettings.json and captures/
+tools/CorpusGenerator/       regenerates the sample corpus's Word and PDF files from text sources
+```
+
+Each lab references only `src/` projects. Run it from the repository root with
+`dotnet run --project chapters/<folder> -- <command> [options]`; `--help` lists its commands. A lab runs inside
+its own folder (so it reads its own `appsettings.json`), and relative paths you pass to it are resolved against
+the repository root. Settings can be overridden with environment variables, using `__` for `:`
+(`Atlas__Models__Chat=atlas-qwen3-16k`). Lab output goes to the lab's `captures/` folder, which git ignores
+apart from its `.gitkeep`.
+
+## Chapters
+
+| Chapter | Folder | Commands | Needs |
+|---|---|---|---|
+| 1 Why Vector Search Isn't Enough | `chapters/Chapter01-Why-Vector-Search-Isnt-Enough` | `inventory` | — |

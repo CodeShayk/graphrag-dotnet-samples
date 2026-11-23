@@ -1,0 +1,16 @@
+!headingstyle RunbookHeading
+# route-opt runbook
+Owner: Routing. Tech lead: Marcus Bell. Last reviewed: 2025-08-01.
+route-opt plans delivery routes for every depot in two planning waves each day. route-opt-staging is the staging deployment and is not paged.
+## Dependencies
+| Service | Dependency | Type |
+| route-opt | telem-ingest | direct |
+| route-opt | Map-tile store | direct |
+route-opt reads current vehicle positions from telem-ingest. Calls to telem-ingest use backoff, a retry budget and a circuit breaker since PM-2025-011.
+## Alerts and first response
+OOM restarts or pods flapping: compare the live memory limit with the deployment repository before anything else (PM-2025-004). Never edit production limits by hand.
+Planning errors with authentication failures against the map-tile store: check the service credentials (PM-2025-019).
+## Static-route fallback
+If route-opt cannot produce plans within 30 minutes of a wave, tell dispatch to switch to static routes.
+## Escalation
+Page the Routing on-call. Escalate to Marcus Bell.

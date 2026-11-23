@@ -1,0 +1,20 @@
+@header PM-2024-017 CarrierPortal onboarding outage
+@header2 Contoso Logistics - Internal - Postmortem
+# PM-2024-017: CarrierPortal onboarding outage
+Incident date: 2024-10-08. Severity: Sev3. Services affected: CarrierPortal.
+Owner at the time: Customer Experience. Author: Tomas Rivera.
+## Summary
+New carriers could not complete registration in CarrierPortal for most of a working day after the onboarding flow moved out of the legacy email process.
+## Timeline
+08:00 New onboarding flow enabled for all carriers.
+09:15 First reports of registrations stuck at document review.
+13:30 Review queue permissions fixed.
+@pagebreak
+## Impact
+Forty-two carrier registrations were delayed by up to six hours. Existing carriers were not affected.
+## Root cause
+The document review queue was created with permissions for the old onboarding coordinators only. Customer Experience reviewers could not see new registrations, so they waited in a queue nobody could open.
+@pagebreak
+## Action items
+Add reviewer permissions to the CarrierPortal deployment checklist.
+Alert when a registration waits more than two hours for review.

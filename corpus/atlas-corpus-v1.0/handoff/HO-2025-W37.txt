@@ -1,0 +1,5 @@
+Handoff W37 - Tomas
+
+Quiet week. billing-svc cert renewals done ahead of the new expiry alerts (ADR-0050 draft).
+ROS planning slow Thu morning, back to normal by 08:00, no page.
+Fabrikam sandbox maintenance announced for next week, pay-gw team aware.

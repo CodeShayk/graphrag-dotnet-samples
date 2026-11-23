@@ -1,0 +1,15 @@
+# PaymentsGateway runbook
+Owner: Payments Platform. Tech lead: Dana Whitfield. Last reviewed: 2025-10-09.
+PaymentsGateway (pay-gw) is Contoso's single integration point for card charges, payouts and payment webhooks with Fabrikam Payments (ADR-0023).
+## Dependencies
+| Service | Dependency | Type |
+| PaymentsGateway | Fabrikam Payments | direct |
+| PaymentsGateway | Payment webhook queue | async |
+## Callers
+BillingService and CarrierPortal call pay-gw. If pay-gw is down, card charges, invoice runs and carrier payout setup stop.
+## Alerts and first response
+Outbound error rate above 5%: check whether the circuit breaker on the Fabrikam client is open (ADR-0051). An open breaker means Fabrikam is failing; do not restart pay-gw.
+TLS errors on every outbound call: Fabrikam may have rotated its certificate chain (see PM-2025-012).
+Webhook backlog growing: webhooks are acknowledged before processing since PM-2025-014; check the webhook queue consumer.
+## Escalation
+Page the Payments Platform on-call. Escalate to Dana Whitfield.

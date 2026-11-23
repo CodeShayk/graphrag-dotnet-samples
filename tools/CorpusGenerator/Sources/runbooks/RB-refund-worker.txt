@@ -1,0 +1,15 @@
+# RefundWorker runbook
+Owner: Finance Engineering. Tech lead: Priya Raman. Last reviewed: 2025-07-08.
+RefundWorker settles customer refunds and carrier payouts. It reads refund requests from the refund queue and calls Fabrikam Payments to move the money.
+## Dependencies
+| Service | Dependency | Type |
+| RefundWorker | Fabrikam Payments | direct |
+| RefundWorker | BillingService | async |
+| RefundWorker | Refund queue | async |
+RefundWorker calls Fabrikam Payments directly for refunds and payouts. It does not go through PaymentsGateway; the migration described in ADR-0023 has not happened yet.
+## Alerts and first response
+Refund queue depth above 500 for 15 minutes: check the Fabrikam status page, then the RefundWorker error dashboard.
+Authentication errors from Fabrikam: the vendor credential may have expired. Check its expiry date in the secrets inventory before restarting anything.
+Do not raise the retry count during a Fabrikam slowdown. Calls go through the standard vendor resilience pipeline (ADR-0051); if its circuit breaker is open, wait for it to close.
+## Escalation
+Page the Finance Engineering on-call. Escalate to Priya Raman for refunds stuck longer than two hours.

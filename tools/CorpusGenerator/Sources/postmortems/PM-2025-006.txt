@@ -1,0 +1,23 @@
+@header PM-2025-006 PaymentsGateway retry storm against Fabrikam payouts
+@header2 Contoso Logistics - Internal - Postmortem
+# PM-2025-006: PaymentsGateway retry storm against Fabrikam payouts
+Incident date: 2025-04-16. Severity: Sev2. Services affected: PaymentsGateway, CarrierPortal.
+Owner at the time: Payments Platform. Author: Tomas Rivera.
+## Summary
+Carrier payouts failed for 1 hour 5 minutes. A slowdown in Fabrikam's payouts endpoint turned into an outage when PaymentsGateway retried every failed payout call immediately.
+## Timeline
+09:40 Fabrikam payouts endpoint latency rises above 10 seconds.
+09:44 pay-gw retry volume reaches twelve times the normal request rate.
+09:52 Fabrikam starts rejecting requests from Contoso with rate-limit errors.
+10:30 Payout retries disabled by configuration.
+10:45 Payouts resume and the backlog drains.
+@pagebreak
+## Impact
+Carrier payout setup in CarrierPortal failed, and 640 scheduled carrier payouts were delayed by more than an hour. Card charges were not affected because they use a different Fabrikam endpoint.
+## Root cause
+The payout client in pay-gw retried every failed call five times with no delay. When the payouts endpoint slowed down, each slow call produced five more, and Fabrikam's rate limiter treated the burst as abuse. The client had no circuit breaker, so nothing stopped the retries while the vendor recovered. Each team chose its own retry policy under ADR-0048, and this one was never reviewed.
+@pagebreak
+## Action items
+Add exponential backoff and jitter to the payout client.
+Add a circuit breaker to all Fabrikam calls from pay-gw.
+Review retry policies for every outbound vendor call.
