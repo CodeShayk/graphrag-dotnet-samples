@@ -137,6 +137,7 @@ public sealed class BaselineTests
         Assert.Contains($"[{entry.Retrieved[0].ChunkId}]\n", prompt);
         Assert.EndsWith("Question: Which services call Fabrikam Payments?\n", prompt.ReplaceLineEndings("\n"));
         Assert.DoesNotContain("{{", prompt);
+        Assert.StartsWith("prompt: baseline-answer@v1", prompt, StringComparison.Ordinal);   // the whole file is sent
         Assert.Equal(Tokenizer.CountTokens(prompt), entry.EstimatedPromptTokens);
 
         Assert.Equal(0f, options!.Temperature);
@@ -203,13 +204,13 @@ public sealed class BaselineTests
     }
 
     [Fact]
-    public void AnswerPrompt_HasPlaceholders_TheRefusalPhrase_AndNoVersionLine()
+    public void AnswerPrompt_OpensWithItsVersionLine_AndHasPlaceholdersAndTheRefusalPhrase()
     {
-        var template = Template;
+        var template = Template.ReplaceLineEndings("\n");
+        Assert.StartsWith("prompt: baseline-answer@v1\n\nYou are Contoso Atlas", template, StringComparison.Ordinal);
         Assert.Contains("{{excerpts}}", template);
         Assert.Contains("{{question}}", template);
         Assert.Contains("\"not found in the indexed documents\"", template);
-        Assert.StartsWith("You are Contoso Atlas", template, StringComparison.Ordinal);
     }
 
     private static async Task<(BaselineRag Rag, FakeEmbeddingGenerator Embedder, FakeChatClient Chat)> BuildAsync(
