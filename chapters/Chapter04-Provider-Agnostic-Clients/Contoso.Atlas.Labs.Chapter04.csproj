@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Contoso.Atlas.Labs.Chapter04</RootNamespace>
+    <!-- Atlas:Llm:OpenAI:ApiKey, if you ever opt in to a hosted provider, comes from user-secrets only. -->
+    <UserSecretsId>contoso-atlas-labs</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <ProjectReference Include="..\..\src\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
+  </ItemGroup>
+
+</Project>

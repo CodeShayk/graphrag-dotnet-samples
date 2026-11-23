@@ -15,6 +15,11 @@ public sealed class ModelOptions
 {
     public string Chat { get; set; } = "";
     public string Embedding { get; set; } = "";
+
+    // Chapter 4: the models behind the keyed clients (Atlas:Llm:<key> holds each client's runtime settings).
+    public string ExtractionModel { get; set; } = "";
+    public string AnsweringModel { get; set; } = "";
+    public string JudgeModel { get; set; } = "";
 }
 
 public sealed class ChunkingOptions
