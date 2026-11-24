@@ -31,24 +31,41 @@ public sealed class ReportGenerator(
     const int LoadedContext = 8192;            // atlas-qwen3-8k; num_ctx and think=false come from Chapter 4's options layer
     const int MaxOutput = 1500;                // the output reserve O in Table 12.2
 
-    public async Task GenerateAsync(IReadOnlyList<GraphCommunity> communities, int contextBudget, CancellationToken ct)
+    public Task GenerateAsync(IReadOnlyList<GraphCommunity> communities, int contextBudget, CancellationToken ct) =>
+        GenerateAsync(communities, communities.Select(c => c.Id).ToHashSet(StringComparer.Ordinal),
+            new Dictionary<string, CommunityReport>(), contextBudget, null, ct);
+
+    /// <summary>
+    /// Chapter 13: generates only the communities in <paramref name="regenerate"/>, finest level first, inside the full
+    /// <paramref name="hierarchy"/>. Reports in <paramref name="reused"/> (already stored under their current ids) stand
+    /// in for children that weren't regenerated, so a parent can still substitute them. After each level is stored,
+    /// <paramref name="levelWritten"/> receives every report written so far, so a resumed run can reuse them. Each
+    /// community's calls run under its id as the cache scope. Returns the generated reports.
+    /// </summary>
+    public async Task<IReadOnlyList<CommunityReport>> GenerateAsync(IReadOnlyList<GraphCommunity> hierarchy,
+        IReadOnlySet<string> regenerate, IReadOnlyDictionary<string, CommunityReport> reused, int contextBudget,
+        Func<IReadOnlyList<CommunityReport>, CancellationToken, Task>? levelWritten, CancellationToken ct)
     {
-        var done = new ConcurrentDictionary<string, CommunityReport>();
-        foreach (var level in communities.GroupBy(c => c.Level).OrderByDescending(g => g.Key))
+        var done = new ConcurrentDictionary<string, CommunityReport>(reused);
+        var generated = new ConcurrentDictionary<string, CommunityReport>();
+        foreach (var level in hierarchy.Where(c => regenerate.Contains(c.Id)).GroupBy(c => c.Level).OrderByDescending(g => g.Key))
         {
             await Parallel.ForEachAsync(level,
                 new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = ct },   // = OLLAMA_NUM_PARALLEL
                 async (community, token) =>
                 {
-                    var children = communities.Where(c => c.ParentId == community.Id)
-                                              .OrderByDescending(c => c.EntityIds.Count).ToList();
+                    using var scope = CacheScope.Begin(community.Id);                          // Chapter 13
+                    var children = hierarchy.Where(c => c.ParentId == community.Id)
+                                            .OrderByDescending(c => c.EntityIds.Count).ToList();
                     var report = await TryGenerateAsync(community, children, done, contextBudget, token)
                               ?? await TryGenerateAsync(community, children, done, contextBudget * 3 / 4, token);
                     if (report is null) await quarantine.WriteAsync(community.Id, token);
-                    else done[community.Id] = report;
+                    else { done[community.Id] = report; generated[community.Id] = report; }
                 });
-            await store.UpsertCommunityReportsAsync(done.Values.Where(r => r.Level == level.Key).ToList(), ct);
+            await store.UpsertCommunityReportsAsync(generated.Values.Where(r => r.Level == level.Key).ToList(), ct);
+            if (levelWritten is not null) await levelWritten([.. generated.Values], ct);
         }
+        return [.. generated.Values];
     }
 
     async Task<CommunityReport?> TryGenerateAsync(GraphCommunity community, List<GraphCommunity> children,

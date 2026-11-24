@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>BillingService overview - Contoso Engineering Wiki</title>
+  <meta name="wiki-page-id" content="WIKI-0088">
+  <meta name="last-modified" content="2025-08-19">
+</head>
+<body>
+  <header class="site-header"><a href="/wiki/">Contoso Engineering Wiki</a> <span>Search the wiki</span></header>
+  <nav class="site-nav">
+    <ul>
+      <li><a href="/wiki/spaces/platform">Platform Engineering</a></li>
+      <li><a href="/wiki/spaces/payments">Payments Platform</a></li>
+      <li><a href="/wiki/spaces/routing">Routing</a></li>
+      <li><a href="/wiki/spaces/cx">Customer Experience</a></li>
+      <li><a href="/wiki/spaces/finance-eng">Finance Engineering</a></li>
+      <li><a href="/wiki/tools">Tools: Pager, Dashboards, Deploy Console</a></li>
+    </ul>
+  </nav>
+  <div class="breadcrumbs"><a href="/wiki/">Home</a> &gt; <a href="/wiki/spaces/finance-eng">Finance Engineering</a> &gt; BillingService overview</div>
+  <aside id="wiki-sidebar">
+    <h3>In this space</h3>
+    <ul><li>Recently updated</li><li>Space settings</li><li>How to edit pages</li></ul>
+  </aside>
+  <main>
+    <article>
+      <header><h1>BillingService overview</h1><p class="byline">Last edited 2025-08-19 by Priya Raman</p></header>
+      <p>BillingService (billing-svc) produces customer invoices and charges stored payment methods at the end of each billing cycle. It is owned by Finance Engineering; the tech lead is Priya Raman.</p>
+      <h2>Dependencies</h2>
+      <p>BillingService depends on PaymentsGateway for every card charge and refund request. It does not hold payment credentials itself. If PaymentsGateway is slow or unavailable, invoice runs pause and charges are retried in the next cycle window.</p>
+      <ul>
+        <li>PaymentsGateway: card charges (synchronous)</li>
+        <li>Ledger database: invoice and settlement records</li>
+      </ul>
+      <h2>On-call</h2>
+      <p>Page the Finance Engineering on-call rotation. Escalate to Priya Raman for invoice corrections.</p>
+    </article>
+  </main>
+  <footer class="site-footer">Contoso Logistics internal wiki. Exported by WikiExport 4.2. Do not forward outside Contoso.</footer>
+</body>
+</html>

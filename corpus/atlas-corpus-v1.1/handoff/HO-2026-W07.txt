@@ -1,0 +1,5 @@
+Handoff W07 - Tomas
+
+Quiet week. telem-ingest workload identity cut-over done Wed (ADR-0052), creds revoked Thu.
+CarrierPortal: two carriers onboarded, payouts checked with them per the new step on the onboarding page.
+Next: route-opt cut-over planned for W10, Marcus owns it.

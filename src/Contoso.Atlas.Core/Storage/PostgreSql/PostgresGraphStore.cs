@@ -451,4 +451,65 @@ public sealed class PostgresGraphStore(NpgsqlDataSource dataSource, IOptions<Sto
                 await copy.WriteAsync(r.MembershipHash, NpgsqlDbType.Text, ct);
                 await copy.WriteAsync(r.PromptVersion, NpgsqlDbType.Text, ct);
             }, cancellationToken);
+
+    // ---------------------------------------------------------------- orphans (Chapter 13, Listing 13.11)
+
+    public const string RemoveOrphansSql = """
+        DELETE FROM relationships r
+        USING unnest(@sources, @targets, @kinds) AS o(source_id, target_id, kind)
+        WHERE (r.source_id, r.target_id, r.kind) = (o.source_id, o.target_id, o.kind)
+          AND cardinality(r.text_unit_ids) = 0;
+
+        WITH gone AS (
+            SELECT e.id FROM entities e
+            WHERE e.id = ANY(@entity_ids)
+              AND NOT EXISTS (SELECT 1 FROM mentions m WHERE m.entity_id = e.id)
+        ), members AS (
+            DELETE FROM community_members cm USING gone WHERE cm.entity_id = gone.id
+        ), rels AS (
+            DELETE FROM relationships r USING gone WHERE r.source_id = gone.id OR r.target_id = gone.id
+        )
+        DELETE FROM entities e USING gone WHERE e.id = gone.id;
+        """;
+
+    public const string SweepOrphansSql = """
+        DELETE FROM relationships WHERE cardinality(text_unit_ids) = 0;
+
+        WITH gone AS (
+            SELECT e.id FROM entities e
+            WHERE NOT EXISTS (SELECT 1 FROM mentions m WHERE m.entity_id = e.id)
+        ), members AS (
+            DELETE FROM community_members cm USING gone WHERE cm.entity_id = gone.id
+        ), rels AS (
+            DELETE FROM relationships r USING gone WHERE r.source_id = gone.id OR r.target_id = gone.id
+        )
+        DELETE FROM entities e USING gone WHERE e.id = gone.id;
+
+        DELETE FROM community_reports r
+        WHERE NOT EXISTS (SELECT 1 FROM communities c WHERE c.id = r.community_id);
+        """;
+
+    public async Task RemoveOrphansAsync(DeletionResult candidates, CancellationToken cancellationToken)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var tx = await conn.BeginTransactionAsync(cancellationToken);
+        await using (var cmd = new NpgsqlCommand(RemoveOrphansSql, conn, tx))
+        {
+            cmd.Parameters.AddWithValue("sources", candidates.OrphanedRelationships.Select(k => k.SourceId).ToArray());
+            cmd.Parameters.AddWithValue("targets", candidates.OrphanedRelationships.Select(k => k.TargetId).ToArray());
+            cmd.Parameters.AddWithValue("kinds", candidates.OrphanedRelationships.Select(k => k.Kind).ToArray());
+            cmd.Parameters.AddWithValue("entity_ids", candidates.OrphanedEntityIds.ToArray());
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+        await tx.CommitAsync(cancellationToken);
+    }
+
+    public async Task SweepOrphansAsync(CancellationToken cancellationToken)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var tx = await conn.BeginTransactionAsync(cancellationToken);
+        await using (var cmd = new NpgsqlCommand(SweepOrphansSql, conn, tx))
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+        await tx.CommitAsync(cancellationToken);
+    }
 }

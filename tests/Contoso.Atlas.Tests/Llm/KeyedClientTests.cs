@@ -15,8 +15,11 @@ namespace Contoso.Atlas.Tests.Llm;
 // and the real middleware run offline.
 public sealed class KeyedClientTests
 {
-    private static Dictionary<string, string?> Config(string digest = "500a1f067a9f") => new()
+    // Chapter 13: the extraction client's cache is a folder on disk, so every provider gets a fresh one unless a test
+    // shares one on purpose.
+    private static Dictionary<string, string?> Config(string digest = "500a1f067a9f", string? cachePath = null) => new()
     {
+        ["Atlas:Indexing:CachePath"] = cachePath ?? Path.Combine(Path.GetTempPath(), "atlas-tests", Guid.NewGuid().ToString("N")),
         ["Atlas:Ollama:Endpoint"] = "http://localhost:11434",
         ["Atlas:Models:Embedding"] = "nomic-embed-text",
         ["Atlas:Models:ExtractionModel"] = "atlas-qwen3-8k",
@@ -110,16 +113,17 @@ public sealed class KeyedClientTests
     [Fact]
     public async Task CacheKey_IncludesTheModelDigest()
     {
-        var cache = new MemoryDistributedCache(Options.Create(new MemoryDistributedCacheOptions()));
+        // Chapter 13: the extraction client's shared store is the cache folder, so the three providers share one folder.
+        var folder = Path.Combine(Path.GetTempPath(), "atlas-tests", Guid.NewGuid().ToString("N"));
         var ct = TestContext.Current.CancellationToken;
         var first = new FakeOllamaHandler();
         var second = new FakeOllamaHandler();
 
-        using (var a = Build(first, Config(digest: "aaaaaaaaaaaa"), cache))
+        using (var a = Build(first, Config(digest: "aaaaaaaaaaaa", cachePath: folder)))
             await a.GetRequiredKeyedService<IChatClient>("extraction").GetResponseAsync(Messages("lab@v1"), cancellationToken: ct);
-        using (var b = Build(second, Config(digest: "aaaaaaaaaaaa"), cache))
+        using (var b = Build(second, Config(digest: "aaaaaaaaaaaa", cachePath: folder)))
             await b.GetRequiredKeyedService<IChatClient>("extraction").GetResponseAsync(Messages("lab@v1"), cancellationToken: ct);
-        using (var c = Build(second, Config(digest: "bbbbbbbbbbbb"), cache))
+        using (var c = Build(second, Config(digest: "bbbbbbbbbbbb", cachePath: folder)))
             await c.GetRequiredKeyedService<IChatClient>("extraction").GetResponseAsync(Messages("lab@v1"), cancellationToken: ct);
 
         Assert.Single(first.ChatRequests);    // first call reaches the model

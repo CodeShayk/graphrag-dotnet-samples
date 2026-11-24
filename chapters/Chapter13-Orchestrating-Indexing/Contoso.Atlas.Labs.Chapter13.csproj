@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Contoso.Atlas.Labs.Chapter13</RootNamespace>
+    <!-- Shares the Indexer's user-secrets id: the Neo4j and PostgreSQL credentials from Chapter 9 reach this lab. -->
+    <UserSecretsId>contoso-atlas-indexer</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
+    <ProjectReference Include="..\..\src\Contoso.Atlas.Indexer\Contoso.Atlas.Indexer.csproj" />
+  </ItemGroup>
+
+</Project>

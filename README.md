@@ -45,6 +45,7 @@ Directory.Build.props        net10.0, C# 14, nullable, warnings as errors
 Directory.Packages.props     every package version (central package management)
 GraphRagInAction.sln
 corpus/atlas-corpus-v1.0/    the sample corpus (52 documents; see corpus/README.md)
+corpus/atlas-corpus-v1.1/    Chapter 13's delta: 6 added, 3 changed, WIKI-0311 deleted
 prompts/                     versioned prompt files, e.g. baseline-answer@v1.txt
 modelfiles/                  Ollama Modelfiles for the derived models (Chapter 3)
 src/
@@ -81,3 +82,4 @@ apart from its `.gitkeep`.
 | 10 Embeddings and Vector Indexes | `chapters/Chapter10-Embeddings-and-Vector-Indexes` | `embed [--target entities\|text-units]`, `recall --queries N --k K`, `prefixes --query <text>...` | Chapter 9's load; Ollama with `nomic-embed-text` and `Atlas:Embedding:Digest` set; `prefixes` needs no store |
 | 11 Detecting Communities with Leiden | `chapters/Chapter11-Detecting-Communities` | `cluster --seed N --out <file>`, `diff <a> <b>`, `inspect --level L --top N` | Chapter 9's load; Neo4j with Graph Data Science, or PostgreSQL (in-process Leiden) |
 | 12 Writing Community Reports | `chapters/Chapter12-Community-Reports` | `reports --level L`, `check-citations --level L`, `scan --all-levels` | Chapter 11's hierarchy in the store; Ollama with `atlas-qwen3-8k` and `nomic-embed-text` (both digests set) for `reports` |
+| 13 Orchestrating Indexing: Resumable Runs and Incremental Updates | `chapters/Chapter13-Orchestrating-Indexing` | `index --corpus <folder>`, `index --resume <run>`, `index --replay <run>`, `update --corpus <folder> --previous <run>`, `changes --run <run> --document <DOC-id>` | Ollama with `atlas-qwen3-8k` and `nomic-embed-text` (every digest set); Neo4j or PostgreSQL |

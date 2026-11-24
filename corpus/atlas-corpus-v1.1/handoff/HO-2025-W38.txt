@@ -1,0 +1,6 @@
+Handoff W38 – Tomás
+
+Thu 18 Sep 01:58: Fabrikam webhook retry storm on pay-gw. 47 min customer impact, failed checkouts + dup confirmation emails. Paged DW 02:20, she ran it. PM-2025-014.
+Root cause short version: pay-gw retried confirmation calls w/o backoff, no breaker, Fabrikam kept redelivering webhooks.
+Dana W. drafting a resilience standard for all vendor calls (retry+timeout+breaker).
+RefundWorker fine, Finance Eng checked.

@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
+    <!-- Chapter 13: the index pipeline, run records and worker live in the Indexer. -->
+    <ProjectReference Include="..\..\src\Contoso.Atlas.Indexer\Contoso.Atlas.Indexer.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -39,6 +41,7 @@
     <Compile Include="..\..\chapters\Chapter10-Embeddings-and-Vector-Indexes\EmbeddingLab.cs" Link="Labs\Chapter10\EmbeddingLab.cs" />
     <Compile Include="..\..\chapters\Chapter11-Detecting-Communities\ClusterLab.cs" Link="Labs\Chapter11\ClusterLab.cs" />
     <Compile Include="..\..\chapters\Chapter12-Community-Reports\ReportsLab.cs" Link="Labs\Chapter12\ReportsLab.cs" />
+    <Compile Include="..\..\chapters\Chapter13-Orchestrating-Indexing\IndexLab.cs" Link="Labs\Chapter13\IndexLab.cs" />
   </ItemGroup>
 
   <ItemGroup>

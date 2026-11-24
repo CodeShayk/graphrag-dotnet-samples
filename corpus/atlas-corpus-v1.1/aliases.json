@@ -1,0 +1,49 @@
+[
+  { "alias": "route-opt", "type": "SERVICE", "canonical": "RouteOptimizer",
+    "evidence": [
+      { "documentId": "DOC-WIKI-0412", "quote": "Service=RouteOptimizer; Aliases=route-opt, ROS, Route Optimization Service" },
+      { "documentId": "DOC-WIKI-0205", "quote": "Service=RouteOptimizer; Also called=route-opt, ROS" } ] },
+  { "alias": "ROS", "type": "SERVICE", "canonical": "RouteOptimizer",
+    "exceptInDocuments": ["DOC-WIKI-0142"],
+    "evidence": [
+      { "documentId": "DOC-HO-2025-W27", "quote": "Marcus Bell has route-opt / ROS now" },
+      { "documentId": "DOC-WIKI-0412", "quote": "Service=RouteOptimizer; Aliases=route-opt, ROS, Route Optimization Service" } ] },
+  { "alias": "ROS", "type": "SERVICE", "canonical": "Return Order Service",
+    "onlyInDocuments": ["DOC-WIKI-0142"],
+    "evidence": [
+      { "documentId": "DOC-WIKI-0142", "quote": "The Return Order Service (ROS) handles customer return requests" },
+      { "documentId": "DOC-WIKI-0142", "quote": "ROS here always means the Return Order Service" } ] },
+  { "alias": "Route Optimization Service", "type": "SERVICE", "canonical": "RouteOptimizer",
+    "evidence": [
+      { "documentId": "DOC-WIKI-0412", "quote": "Service=RouteOptimizer; Aliases=route-opt, ROS, Route Optimization Service" } ] },
+  { "alias": "pay-gw", "type": "SERVICE", "canonical": "PaymentsGateway",
+    "evidence": [
+      { "documentId": "DOC-RB-payments-gateway", "quote": "PaymentsGateway (pay-gw) is Contoso's single integration point" },
+      { "documentId": "DOC-WIKI-0412", "quote": "Service=PaymentsGateway; Aliases=pay-gw" } ] },
+  { "alias": "billing-svc", "type": "SERVICE", "canonical": "BillingService",
+    "evidence": [
+      { "documentId": "DOC-WIKI-0088", "quote": "BillingService (billing-svc) produces customer invoices" } ] },
+  { "alias": "telem-ingest", "type": "SERVICE", "canonical": "TelemetryIngest",
+    "evidence": [
+      { "documentId": "DOC-RB-telemetry-ingest", "quote": "TelemetryIngest (telem-ingest) receives vehicle GPS and sensor feeds" } ] },
+  { "alias": "tracker", "type": "SERVICE", "canonical": "ShipmentTracker",
+    "evidence": [
+      { "documentId": "DOC-WIKI-0412", "quote": "Service=ShipmentTracker; Aliases=tracker" } ] },
+  { "alias": "D. Whitfield", "type": "PERSON", "canonical": "Dana Whitfield",
+    "evidence": [
+      { "documentId": "DOC-PM-2024-009", "quote": "Owner at the time: Routing (tech lead: Dana Whitfield)" },
+      { "documentId": "DOC-PM-2024-009", "quote": "On-call (Tomás Rivera) pages D. Whitfield." } ] },
+  { "alias": "dwhitfield", "type": "PERSON", "canonical": "Dana Whitfield",
+    "evidence": [
+      { "documentId": "DOC-WIKI-0205", "quote": "contact Dana Whitfield (dwhitfield)" } ] },
+  { "alias": "Dana W.", "type": "PERSON", "canonical": "Dana Whitfield",
+    "evidence": [
+      { "documentId": "DOC-HO-2025-W38", "quote": "Dana W. drafting a resilience standard for all vendor calls" },
+      { "documentId": "DOC-PM-2025-014", "quote": "DW paged; Dana Whitfield takes incident lead." } ] },
+  { "alias": "DW", "type": "PERSON", "canonical": "Dana Whitfield",
+    "onlyInDocuments": ["DOC-HO-2025-W11", "DOC-HO-2025-W27", "DOC-HO-2025-W38", "DOC-PM-2025-014"],
+    "evidence": [
+      { "documentId": "DOC-PM-2025-014", "quote": "DW paged; Dana Whitfield takes incident lead." },
+      { "documentId": "DOC-HO-2025-W11", "quote": "PM-2025-004 opened, DW running it." },
+      { "documentId": "DOC-PM-2025-004", "quote": "Dana Whitfield joins as incident lead." } ] }
+]

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Adopting the vendor resilience pipeline - Contoso Engineering Wiki</title>
+  <meta name="wiki-page-id" content="WIKI-0471">
+  <meta name="last-modified" content="2026-02-04">
+</head>
+<body>
+  <header class="site-header"><a href="/wiki/">Contoso Engineering Wiki</a> <span>Search the wiki</span></header>
+  <nav class="site-nav">
+    <ul>
+      <li><a href="/wiki/spaces/platform">Platform Engineering</a></li>
+      <li><a href="/wiki/spaces/payments">Payments Platform</a></li>
+      <li><a href="/wiki/spaces/routing">Routing</a></li>
+      <li><a href="/wiki/spaces/cx">Customer Experience</a></li>
+      <li><a href="/wiki/spaces/finance-eng">Finance Engineering</a></li>
+      <li><a href="/wiki/tools">Tools: Pager, Dashboards, Deploy Console</a></li>
+    </ul>
+  </nav>
+  <div class="breadcrumbs"><a href="/wiki/">Home</a> &gt; <a href="/wiki/spaces/platform">Platform Engineering</a> &gt; Adopting the vendor resilience pipeline</div>
+  <aside id="wiki-sidebar">
+    <h3>In this space</h3>
+    <ul><li>Recently updated</li><li>Space settings</li><li>How to edit pages</li></ul>
+  </aside>
+    <main>
+    <article>
+      <header><h1>Adopting the vendor resilience pipeline</h1><p class="byline">Last edited 2026-02-04 by Leah Okafor</p></header>
+      <p>This page explains how a service adopts the standard resilience pipeline for outbound vendor calls that ADR-0051 requires.</p>
+      <h2>Steps</h2>
+      <ol>
+        <li>Reference the platform's resilience package and register the vendor client through it, never a bare HTTP client.</li>
+        <li>Keep the defaults: at most three attempts with backoff and jitter, no retry on a timeout, and the shared breaker settings.</li>
+        <li>Add the vendor to the service's dashboard so breaker openings are visible to on-call.</li>
+      </ol>
+      <h2>Who has adopted it</h2>
+      <p>PaymentsGateway, RefundWorker and TelemetryIngest adopted the pipeline in October 2025. New services adopt it before their first vendor call reaches production.</p>
+    </article>
+  </main>
+  <footer class="site-footer">Contoso Logistics internal wiki. Exported by WikiExport 4.2. Do not forward outside Contoso.</footer>
+</body>
+</html>

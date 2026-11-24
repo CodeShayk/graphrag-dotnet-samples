@@ -71,4 +71,12 @@ public interface IGraphStore
 
     // Chapter 12: upserts reports (and HAS_REPORT on Neo4j); reports have no foreign key, so they outlive a re-cluster.
     Task UpsertCommunityReportsAsync(IReadOnlyList<CommunityReport> reports, CancellationToken cancellationToken);
+
+    // Chapter 13: deletes the candidates that are still unsupported when it runs (Listings 13.10 and 13.11): relationships
+    // with an empty text-unit list, then entities with no MENTIONS edge together with their remaining relationships.
+    Task RemoveOrphansAsync(DeletionResult candidates, CancellationToken cancellationToken);
+
+    // Chapter 13: the same guards without the candidate filter, for whatever a crashed update left behind; it also
+    // retires community reports that no stored community holds any more (and their embeddings with them).
+    Task SweepOrphansAsync(CancellationToken cancellationToken);
 }

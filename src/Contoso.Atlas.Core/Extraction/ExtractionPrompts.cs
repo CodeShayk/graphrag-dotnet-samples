@@ -8,6 +8,9 @@ public sealed class ExtractionPrompts(string extraction, string gleaning, string
     public string Gleaning => gleaning;          // prompts/gleaning@v1.txt
     public string Continuation => continuation;  // prompts/continuation@v1.txt
 
+    /// <summary>"extraction@v1", from the extraction prompt's first line (Chapter 13's extract stage records it).</summary>
+    public string Version => extraction.Split('\n')[0].Replace("prompt:", "", StringComparison.Ordinal).Trim();
+
     public List<ChatMessage> Render(string unitText) => Build(extraction, unitText);  // extraction@v1
     public List<ChatMessage> RenderClaims(string unitText) => Build(claims, unitText); // claims@v1
 

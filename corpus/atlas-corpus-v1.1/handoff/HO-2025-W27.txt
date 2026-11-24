@@ -1,0 +1,8 @@
+Handoff W27 – Tomás
+
+Reorg landed 1 Jul. DW moved to Payments Platform, now pay-gw lead. Marcus Bell has route-opt / ROS now, page him not DW for routing.
+RefundWorker paging moved to Finance Eng (Priya). Pager schedules updated Tue.
+
+telem-ingest lag spike Wed 14:00, cleared by itself in 5 min. No PM.
+
+Old Routing wiki page still lists DW as ROS lead – ignore it, ownership directory is current.

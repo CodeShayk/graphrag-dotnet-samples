@@ -387,4 +387,68 @@ public sealed class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> opt
             ["sourceDocumentIds"] = r.SourceDocumentIds.ToArray(), ["aclGroups"] = r.AclGroups.ToArray(),
             ["flags"] = r.Flags.ToArray(), ["membershipHash"] = r.MembershipHash, ["promptVersion"] = r.PromptVersion,
         }, cancellationToken);
+
+    // ---------------------------------------------------------------- orphans (Chapter 13, Listing 13.10)
+
+    public const string RemoveOrphanRelationshipsCypher = """
+        UNWIND $relationships AS row
+        MATCH (:Entity {id: row.source})-[r:RELATED {kind: row.kind}]->(:Entity {id: row.target})
+        WHERE size(r.textUnitIds) = 0
+        DELETE r
+        """;
+
+    // second statement, run with tx.RunAsync in the same managed transaction
+    public const string RemoveOrphanEntitiesCypher = """
+        UNWIND $entityIds AS id
+        MATCH (e:Entity {id: id})
+        WHERE NOT EXISTS { MATCH (:TextUnit)-[:MENTIONS]->(e) }
+        DETACH DELETE e;
+        """;
+
+    public const string SweepRelationshipsCypher = """
+        MATCH (:Entity)-[r:RELATED]->(:Entity)
+        WHERE size(r.textUnitIds) = 0
+        DELETE r
+        """;
+
+    public const string SweepEntitiesCypher = """
+        MATCH (e:Entity)
+        WHERE NOT EXISTS { MATCH (:TextUnit)-[:MENTIONS]->(e) }
+        DETACH DELETE e
+        """;
+
+    // A report no community points at was retired by the last re-cluster (its vector is a property, so it goes too).
+    public const string SweepReportsCypher = """
+        MATCH (r:CommunityReport)
+        WHERE NOT EXISTS { MATCH (:Community)-[:HAS_REPORT]->(r) }
+        DETACH DELETE r
+        """;
+
+    public async Task RemoveOrphansAsync(DeletionResult candidates, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var relationships = candidates.OrphanedRelationships.Select(k => new Dictionary<string, object?>
+        {
+            ["source"] = k.SourceId, ["target"] = k.TargetId, ["kind"] = k.Kind,
+        }).ToList();
+        var entityIds = candidates.OrphanedEntityIds.ToArray();
+        await using var session = driver.AsyncSession(o => o.WithDatabase(_options.Neo4j.Database));
+        await session.ExecuteWriteAsync(async tx =>
+        {
+            await (await tx.RunAsync(RemoveOrphanRelationshipsCypher, new { relationships })).ConsumeAsync();
+            await (await tx.RunAsync(RemoveOrphanEntitiesCypher, new { entityIds })).ConsumeAsync();
+        });
+    }
+
+    public async Task SweepOrphansAsync(CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        await using var session = driver.AsyncSession(o => o.WithDatabase(_options.Neo4j.Database));
+        await session.ExecuteWriteAsync(async tx =>
+        {
+            await (await tx.RunAsync(SweepRelationshipsCypher)).ConsumeAsync();
+            await (await tx.RunAsync(SweepEntitiesCypher)).ConsumeAsync();
+            await (await tx.RunAsync(SweepReportsCypher)).ConsumeAsync();
+        });
+    }
 }

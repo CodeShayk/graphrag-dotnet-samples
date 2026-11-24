@@ -68,7 +68,7 @@ dotnet run --project tools/CorpusGenerator
 | Q6 Carrier onboarding | WIKI-0390 (current process, Customer Experience through CarrierPortal), WIKI-0457 (legacy page with the hidden injection), RB-carrier-portal |
 | Q7 After the retry storm | PM-2025-014 (2025-09-18, 47 minutes), ADR-0048 (superseded by ADR-0051), ADR-0051 (2025-10-02), PM-2025-021 (2025-11-20, contained in 6 minutes), HO-2025-W38, HO-2025-W47 |
 
-WIKI-0311 is the page atlas-corpus v1.1 deletes (Chapter 13). ADR-0050 exists so that identifier searches can show
+WIKI-0311 is the page atlas-corpus v1.1 deletes (Chapter 13; see the next section). ADR-0050 exists so that identifier searches can show
 ADR-0050 and ADR-0051 apart (Chapter 17).
 
 ### Intended root-cause categories of the 2025 postmortems
@@ -84,3 +84,18 @@ These are the authoring intent behind Q2's correct answer, for whoever writes th
 | Other (4) | 017*, 018, 021, 022 | 3 |
 
 \* restricted. Every retry-storm postmortem predates ADR-0051 (2025-10-02).
+
+## atlas-corpus v1.1 (Chapter 13's delta)
+
+`atlas-corpus-v1.1/` is atlas-corpus-v1.0 with the change Chapter 13 applies as an incremental update: **six documents
+added, three changed and WIKI-0311 deleted**. The book's delta is described on the full corpus (312 documents, so
+308 unchanged); here it is scaled to the sample, so the diff reports **48 unchanged** documents. `acl.json` drops
+WIKI-0311 and lists the six new documents (all `eng-all`); `aliases.json` is unchanged.
+
+| Change | Documents | What changed |
+|---|---|---|
+| Added (6) | ADR-0052 (workload identity for service credentials, 2026-01-20), ADR-0053 (structured log fields for vendor calls, 2026-02-18), HO-2026-W03 (`.md`), HO-2026-W07 (`.txt`, UTF-8), WIKI-0463 (TelemetryIngest dashboards), WIKI-0471 (adopting the ADR-0051 resilience pipeline) | New text only: no new postmortem, so Q2's counts and Q7's "no retry storm since ADR-0051" don't move |
+| Changed (3) | WIKI-0390 (a fifth onboarding step and a 2026-02-10 edit date), ADR-0050 (a closing sentence pointing to ADR-0052), HO-2025-W47 (an on-call swap line appended) | Each edit sits in the document's last section, so earlier text units keep their ids |
+| Deleted (1) | WIKI-0311 (Shipment tracking FAQ) | Its units, mentions, stage outputs and the extraction replies cached under its unit ids go with it |
+
+Only Markdown, HTML and plain-text files changed, so `tools/CorpusGenerator` isn't needed for v1.1.

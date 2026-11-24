@@ -202,6 +202,8 @@ public sealed class ReportTests
         public Task UpsertMentionsAsync(IReadOnlyList<MentionEdge> mentions, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<DeletionResult> DeleteDocumentAsync(string documentId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task RemoveOrphansAsync(DeletionResult candidates, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task SweepOrphansAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static CitationResolver Resolver(IGraphStore store, ReportRunLog? log = null) =>

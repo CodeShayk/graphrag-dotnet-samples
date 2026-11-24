@@ -20,3 +20,11 @@ secrets.json
 appsettings.*.local.json
 .env
 
+
+# Chapter 13: run records, hash-keyed stage outputs and the persistent response cache (copies of document content:
+# they need the same access controls as the graph store). Timing scratch folders from Chapter 16's lab.
+index/
+**/index/cache/
+**/index/outputs/
+**/index/runs/
+scratch/

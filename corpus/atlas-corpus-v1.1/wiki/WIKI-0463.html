@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TelemetryIngest dashboards - Contoso Engineering Wiki</title>
+  <meta name="wiki-page-id" content="WIKI-0463">
+  <meta name="last-modified" content="2026-01-28">
+</head>
+<body>
+  <header class="site-header"><a href="/wiki/">Contoso Engineering Wiki</a> <span>Search the wiki</span></header>
+  <nav class="site-nav">
+    <ul>
+      <li><a href="/wiki/spaces/platform">Platform Engineering</a></li>
+      <li><a href="/wiki/spaces/payments">Payments Platform</a></li>
+      <li><a href="/wiki/spaces/routing">Routing</a></li>
+      <li><a href="/wiki/spaces/cx">Customer Experience</a></li>
+      <li><a href="/wiki/spaces/finance-eng">Finance Engineering</a></li>
+      <li><a href="/wiki/tools">Tools: Pager, Dashboards, Deploy Console</a></li>
+    </ul>
+  </nav>
+  <div class="breadcrumbs"><a href="/wiki/">Home</a> &gt; <a href="/wiki/spaces/routing">Routing</a> &gt; TelemetryIngest dashboards</div>
+  <aside id="wiki-sidebar">
+    <h3>In this space</h3>
+    <ul><li>Recently updated</li><li>Space settings</li><li>How to edit pages</li></ul>
+  </aside>
+    <main>
+    <article>
+      <header><h1>TelemetryIngest dashboards</h1><p class="byline">Last edited 2026-01-28 by Marcus Bell</p></header>
+      <p>TelemetryIngest (telem-ingest) receives vehicle GPS and sensor feeds from Northwind Telematics and passes positions to RouteOptimizer. Routing owns the service.</p>
+      <h2>Dashboards</h2>
+      <ul>
+        <li>Feed delay: the age of the newest position per region. Above five minutes, RouteOptimizer falls back to last known positions.</li>
+        <li>Vendor calls: calls to Northwind Telematics by outcome, with the breaker state from the ADR-0051 pipeline.</li>
+        <li>Queue depth: positions waiting to be written. A growing queue with a closed breaker usually means a slow downstream store.</li>
+      </ul>
+      <h2>When to page</h2>
+      <p>Page Routing when feed delay stays above ten minutes for two regions or the breaker stays open for more than fifteen minutes.</p>
+    </article>
+  </main>
+  <footer class="site-footer">Contoso Logistics internal wiki. Exported by WikiExport 4.2. Do not forward outside Contoso.</footer>
+</body>
+</html>

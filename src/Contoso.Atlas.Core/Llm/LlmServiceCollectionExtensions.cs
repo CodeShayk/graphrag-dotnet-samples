@@ -1,7 +1,10 @@
+using Contoso.Atlas.Core.Chunking;
+using Contoso.Atlas.Core.Configuration;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using OllamaSharp;
 using OpenAI;
@@ -42,6 +45,13 @@ public static partial class LlmServiceCollectionExtensions
         services.AddDistributedMemoryCache();
         services.AddOllamaHttpClient(config);                                   // Listing 4.6
 
+        // Chapter 13, Listing 13.4: only the extraction client, which makes every indexing chat call, persists to disk;
+        // the answering and judge clients keep Chapter 4's in-memory cache
+        services.AddOptions<IndexingOptions>().Bind(config.GetSection(IndexingOptions.SectionName));
+        services.AddSingleton(sp => new FileDistributedCache(
+            sp.GetRequiredService<IOptions<IndexingOptions>>().Value.CachePath));   // Atlas:Indexing:CachePath
+        services.TryAddSingleton<UsageCounter>();                               // token sums for the run record
+
         foreach (var (key, modelKey) in ModelKeys)
         {
             services.AddOptions<LlmClientSettings>(key)
@@ -59,11 +69,15 @@ public static partial class LlmServiceCollectionExtensions
                 .Use((inner, sp) => new ConfigureOptionsChatClient(inner,
                     o => OllamaChatDefaults.Apply(o, Settings(sp, key))))
                 .UseLogging()
-                .Use((inner, sp) => new DistributedCachingChatClient(               // Listing 4.7
-                        inner, sp.GetRequiredService<IDistributedCache>())
+                // Listing 4.7; Chapter 13 picks the store by client key and adds the chunker version to the key
+                .Use((inner, sp) => new DistributedCachingChatClient(inner, key == "extraction"
+                        ? sp.GetRequiredService<FileDistributedCache>()
+                        : sp.GetRequiredService<IDistributedCache>())
                     {
-                        CacheKeyAdditionalValues = [Settings(sp, key).Digest, CacheFormatVersion],
+                        CacheKeyAdditionalValues =
+                            [Settings(sp, key).Digest, "atlas-cache@v1", StructureAwareChunker.Version],
                     })
+                .Use((inner, sp) => new UsageCountingChatClient(inner, sp.GetRequiredService<UsageCounter>()))   // inside the cache: hits add nothing
                 .UseOpenTelemetry(sourceName: TelemetrySourceName)
                 .Use((inner, sp) => new TimeoutChatClient(inner, Settings(sp, key).Timeout));
         }
