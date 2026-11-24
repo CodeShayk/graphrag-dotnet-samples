@@ -1,0 +1,19 @@
+-- pgvector and the vector columns beside Chapter 9's tables (Chapter 10, Listing 10.6).
+-- PostgresVectorIndex.EnsureIndexesAsync runs this file after schema.sql; every statement is idempotent.
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+ALTER TABLE entities
+  ADD COLUMN IF NOT EXISTS embedding vector(768),
+  ADD COLUMN IF NOT EXISTS embedding_space text,
+  ADD COLUMN IF NOT EXISTS embedding_input_hash text;
+
+ALTER TABLE text_units
+  ADD COLUMN IF NOT EXISTS embedding vector(768),
+  ADD COLUMN IF NOT EXISTS embedding_space text,
+  ADD COLUMN IF NOT EXISTS embedding_input_hash text;
+
+CREATE INDEX IF NOT EXISTS entities_embedding_hnsw
+  ON entities USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX IF NOT EXISTS text_units_embedding_hnsw
+  ON text_units USING hnsw (embedding vector_cosine_ops);

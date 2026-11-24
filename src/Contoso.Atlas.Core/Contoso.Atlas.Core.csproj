@@ -28,6 +28,7 @@
 
   <ItemGroup Label="SQL files, read with SqlResource.Read(&quot;Storage/PostgreSql/schema.sql&quot;) and so on">
     <EmbeddedResource Include="Storage\PostgreSql\schema.sql" LogicalName="Storage/PostgreSql/schema.sql" />
+    <EmbeddedResource Include="Embeddings\PostgreSql\vectors.sql" LogicalName="Embeddings/PostgreSql/vectors.sql" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,30 @@
+PaymentsGateway
+pay-gw
+the card processor
+Fabrikam Payments
+Fabrikam
+RefundWorker
+the worker that processes refunds
+BillingService
+billing-svc
+CarrierPortal
+the portal carriers use to onboard
+TelemetryIngest
+telem-ingest
+vehicle GPS and sensor feeds
+Northwind Telematics
+RouteOptimizer
+route-opt
+ROS
+Route Optimization Service
+Return Order Service
+ShipmentTracker
+tracker
+Payments Platform
+Finance Engineering
+Customer Experience
+Routing team
+Dana Whitfield
+Marcus Bell
+the webhook retry storm
+circuit breakers for outbound vendor calls

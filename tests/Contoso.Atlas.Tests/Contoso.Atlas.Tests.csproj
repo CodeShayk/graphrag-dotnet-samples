@@ -36,6 +36,7 @@
     <Compile Include="..\..\chapters\Chapter07-Extracting-Entities\ExtractionLab.cs;..\..\chapters\Chapter07-Extracting-Entities\ExtractionScorer.cs" Link="Labs\Chapter07\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter08-Entity-Resolution\ResolutionLab.cs" Link="Labs\Chapter08\ResolutionLab.cs" />
     <Compile Include="..\..\chapters\Chapter09-Storing-the-Graph\GraphCounts.cs;..\..\chapters\Chapter09-Storing-the-Graph\Q1Lab.cs;..\..\chapters\Chapter09-Storing-the-Graph\TrapLab.cs" Link="Labs\Chapter09\%(Filename)%(Extension)" />
+    <Compile Include="..\..\chapters\Chapter10-Embeddings-and-Vector-Indexes\EmbeddingLab.cs" Link="Labs\Chapter10\EmbeddingLab.cs" />
   </ItemGroup>
 
   <ItemGroup>

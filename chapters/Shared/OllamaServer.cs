@@ -45,6 +45,17 @@ public sealed class OllamaServer(Uri endpoint) : IDisposable
         return running?.Models?.FirstOrDefault(m => SameModel(m.Name, model) || SameModel(m.Model, model))?.ContextLength;
     }
 
+    /// <summary>
+    /// Chapter 10: sends one /api/embed request with <paramref name="inputs"/> and returns the prompt_eval_count Ollama
+    /// reports for it, the embedder's own token count for the whole batch (null when the server doesn't report it).
+    /// </summary>
+    public async Task<long?> EmbedTokenCountAsync(string model, IReadOnlyList<string> inputs, CancellationToken ct)
+    {
+        using var response = await _http.PostAsJsonAsync("/api/embed", new EmbedRequest(model, inputs), ct);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<EmbedReply>(ct))?.PromptEvalCount;
+    }
+
     public async Task EnsureModelInstalledAsync(string model, CancellationToken ct)
     {
         if (await GetDigestAsync(model, ct) is null)
@@ -73,6 +84,12 @@ public sealed class OllamaServer(Uri endpoint) : IDisposable
         [property: JsonPropertyName("name")] string? Name,
         [property: JsonPropertyName("model")] string? Model,
         [property: JsonPropertyName("digest")] string? Digest);
+
+    private sealed record EmbedRequest(
+        [property: JsonPropertyName("model")] string Model,
+        [property: JsonPropertyName("input")] IReadOnlyList<string> Input);
+
+    private sealed record EmbedReply([property: JsonPropertyName("prompt_eval_count")] long? PromptEvalCount);
 
     private sealed record PsReply([property: JsonPropertyName("models")] List<PsModel>? Models);
 

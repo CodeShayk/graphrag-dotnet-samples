@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Neo4j.Driver;
 using Npgsql;
+using Pgvector.Npgsql;
 
 namespace Contoso.Atlas.Core.Storage;
 
@@ -24,11 +25,18 @@ public static class StorageServiceCollectionExtensions
                     return GraphDatabase.Driver(o.Uri, AuthTokens.Basic(o.User, o.Password));
                 });
                 services.AddSingleton<IGraphStore, Neo4j.Neo4jGraphStore>();
+                services.AddSingleton<Embeddings.IVectorIndex, Embeddings.Neo4j.Neo4jVectorIndex>();       // Chapter 10
                 break;
             case "PostgreSql":
-                services.AddSingleton(sp => NpgsqlDataSource.Create(
-                    sp.GetRequiredService<IOptions<StorageOptions>>().Value.PostgreSql.ConnectionString));
+                services.AddSingleton(sp =>
+                {
+                    var builder = new NpgsqlDataSourceBuilder(
+                        sp.GetRequiredService<IOptions<StorageOptions>>().Value.PostgreSql.ConnectionString);
+                    builder.UseVector();                                         // Chapter 10: pgvector's vector type
+                    return builder.Build();
+                });
                 services.AddSingleton<IGraphStore, PostgreSql.PostgresGraphStore>();
+                services.AddSingleton<Embeddings.IVectorIndex, Embeddings.PostgreSql.PostgresVectorIndex>();   // Chapter 10
                 break;
             case var other:
                 throw new InvalidOperationException(
