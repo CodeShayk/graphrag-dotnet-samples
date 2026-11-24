@@ -1,0 +1,35 @@
+{
+  "description": "Chapter 15: the intended root-cause category of every postmortem in the sample corpus (corpus/README.md). Restricted: PM-2025-009, PM-2025-013, PM-2025-017.",
+  "categories": [
+    "certificates-and-credentials",
+    "retry-storms",
+    "configuration-drift",
+    "other"
+  ],
+  "labels": {
+    "PM-2024-009": "other",
+    "PM-2024-017": "other",
+    "PM-2025-001": "certificates-and-credentials",
+    "PM-2025-002": "retry-storms",
+    "PM-2025-003": "configuration-drift",
+    "PM-2025-004": "configuration-drift",
+    "PM-2025-005": "certificates-and-credentials",
+    "PM-2025-006": "retry-storms",
+    "PM-2025-007": "certificates-and-credentials",
+    "PM-2025-008": "retry-storms",
+    "PM-2025-009": "certificates-and-credentials",
+    "PM-2025-010": "configuration-drift",
+    "PM-2025-011": "retry-storms",
+    "PM-2025-012": "certificates-and-credentials",
+    "PM-2025-013": "retry-storms",
+    "PM-2025-014": "retry-storms",
+    "PM-2025-015": "configuration-drift",
+    "PM-2025-016": "certificates-and-credentials",
+    "PM-2025-017": "other",
+    "PM-2025-018": "other",
+    "PM-2025-019": "certificates-and-credentials",
+    "PM-2025-020": "configuration-drift",
+    "PM-2025-021": "other",
+    "PM-2025-022": "other"
+  }
+}
