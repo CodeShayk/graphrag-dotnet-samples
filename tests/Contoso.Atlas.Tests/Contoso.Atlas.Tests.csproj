@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\src\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
     <!-- Chapter 13: the index pipeline, run records and worker live in the Indexer. -->
     <ProjectReference Include="..\..\src\Contoso.Atlas.Indexer\Contoso.Atlas.Indexer.csproj" />
+    <!-- Chapter 19: the streaming ask endpoints, the answer cache and the test users live in the Api. -->
+    <ProjectReference Include="..\..\src\Contoso.Atlas.Api\Contoso.Atlas.Api.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -47,6 +49,7 @@
     <Compile Include="..\..\chapters\Chapter16-DRIFT-Search\DriftLab.cs" Link="Labs\Chapter16\DriftLab.cs" />
     <Compile Include="..\..\chapters\Shared\LabAsk.cs;..\..\chapters\Shared\LabStorage.cs;..\..\chapters\Shared\LabIndexing.cs" Link="Labs\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter17-Hybrid-Retrieval-and-Routing\RouteLab.cs" Link="Labs\Chapter17\RouteLab.cs" />
+    <Compile Include="..\..\chapters\Chapter19-Serving-Atlas\StreamLab.cs" Link="Labs\Chapter19\StreamLab.cs" />
     <Compile Include="..\..\chapters\Chapter18-Evaluation\EvalLab.cs;..\..\chapters\Shared\LabStore.Evaluation.cs" Link="Labs\Chapter18\%(Filename)%(Extension)" />
   </ItemGroup>
 

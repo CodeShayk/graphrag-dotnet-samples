@@ -114,19 +114,25 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
         var text = response.Text.Trim();
         if (!prepared.Gated)
         {
-            var plain = await prepared.ResolveAsync(text, ct);
+            var plain = prepared.Resolve(text);
             return new AskResponse(plain.Text, route, prepared.Seeds, prepared.SearchedDocuments, GateCounters.None, plain.Citations,
                 Refused: text.StartsWith(RefusalLine, StringComparison.OrdinalIgnoreCase), Declined: false)
                 { Evidence = prepared, InputTokens = response.Usage?.InputTokenCount };
         }
 
         if (text.StartsWith(RefusalLine, StringComparison.OrdinalIgnoreCase)) return Refusal(route, prepared, GateCounters.None);
-        var result = gate.Check(Sentences.Split(text), prepared.Supplied);
+        GateResult result;
+        using (var gateSpan = AtlasTelemetry.Search.StartActivity("gate"))
+        {
+            result = gate.Check(Sentences.Split(text), prepared.Supplied);
+            gateSpan?.SetTag("atlas.gate.kept", result.Kept.Count);
+            gateSpan?.SetTag("atlas.gate.dropped", result.Unsupplied + result.Unsupported + result.Uncited);
+        }
         var counters = GateCounters.Of(result);
         log.LogInformation("gate {Mode} {Counters}", route.Mode, counters);
         if (result.Kept.Count == 0) return Refusal(route, prepared, counters);
 
-        var resolved = await prepared.ResolveAsync(string.Join(" ", result.Kept), ct);
+        var resolved = prepared.Resolve(string.Join(" ", result.Kept));
         if (resolved.Citations.Count == 0) return Refusal(route, prepared, counters);
         return new AskResponse(resolved.Text, route, prepared.Seeds, prepared.SearchedDocuments, counters, resolved.Citations,
             Refused: false, Declined: false) { Evidence = prepared, InputTokens = response.Usage?.InputTokenCount };

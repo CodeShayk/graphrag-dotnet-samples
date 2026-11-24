@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.Json;
-using System.Threading.Channels;
 using Contoso.Atlas.Core.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -14,12 +13,14 @@ public interface IRunConfigurationSource
 }
 
 /// <summary>
-/// Run records as JSON files under Atlas:Indexing:RunsPath (written, flushed and renamed), the request channel's single
-/// writer, and the cancellation sources of running runs. Records and queues under one lock, so a refused request
-/// leaves no record behind and a refused resume leaves the run resumable.
+/// Run records as JSON files under Atlas:Indexing:RunsPath (written, flushed and renamed), and the cancellation sources
+/// of runs this process executes. Chapter 19 makes the store the queue: the API (another process) writes a Queued
+/// record with its request, and the Indexer's worker polls for it, so the indexer can crash, restart or stop without
+/// taking questions down. One run executes and one waits; a third request is refused. Records and queues under one
+/// lock, so a refused request leaves no record behind and a refused resume leaves the run resumable. The store also
+/// holds the query lease the API renews while questions are in flight (Section 19.1).
 /// </summary>
-public sealed class IndexRunStore(Channel<IndexRunRequest> requests, IRunConfigurationSource configuration,
-    IOptions<IndexingOptions> options, TimeProvider time)
+public sealed class IndexRunStore(IRunConfigurationSource configuration, IOptions<IndexingOptions> options, TimeProvider time)
 {
     public const string RunIdPrefix = "atlas-index-r";
 
@@ -35,7 +36,8 @@ public sealed class IndexRunStore(Channel<IndexRunRequest> requests, IRunConfigu
         await _queue.WaitAsync(ct);
         try
         {
-            if (requests.Reader.Count >= 1) return new QueueResult(null, null);   // one runs, one waits, the rest are refused
+            if ((await ListAsync(ct)).Any(r => r.Status == IndexRunStatus.Queued))
+                return new QueueResult(null, null);                                  // one runs, one waits, the rest are refused
 
             if (body.ResumeRunId is { } resumeId)
             {
@@ -52,8 +54,9 @@ public sealed class IndexRunStore(Channel<IndexRunRequest> requests, IRunConfigu
                     body.Replay ? IndexRunMode.Replay : record.PreviousRunId is null ? IndexRunMode.Resume : IndexRunMode.Update,
                     record.PreviousRunId);
                 record.Status = IndexRunStatus.Queued;
+                record.Request = request;
+                record.CancelRequested = false;
                 await SaveAsync(record, ct);
-                requests.Writer.TryWrite(request);
                 return new QueueResult(request, null);
             }
 
@@ -76,8 +79,8 @@ public sealed class IndexRunStore(Channel<IndexRunRequest> requests, IRunConfigu
             };
             var queued = new IndexRunRequest(runId, Path.GetFullPath(corpus),
                 body.PreviousRunId is null ? IndexRunMode.New : IndexRunMode.Update, body.PreviousRunId);
+            created.Request = queued;
             await SaveAsync(created, ct);
-            requests.Writer.TryWrite(queued);
             return new QueueResult(queued, null);
         }
         finally
@@ -118,16 +121,87 @@ public sealed class IndexRunStore(Channel<IndexRunRequest> requests, IRunConfigu
         return true;
     }
 
+    /// <summary>
+    /// Chapter 19: cancels a run this process executes, or flags a Queued or Running record for the worker in another
+    /// process, which polls the flag every Atlas:Serving:PollInterval and cancels the run's token. False when the run
+    /// doesn't exist or has ended.
+    /// </summary>
+    public async Task<bool> RequestCancelAsync(string runId, CancellationToken ct)
+    {
+        if (Cancel(runId)) return true;
+        if (await GetAsync(runId, ct) is not { Status: IndexRunStatus.Queued or IndexRunStatus.Running } record) return false;
+        if (_open.TryGetValue(runId, out var open)) open.CancelRequested = true;
+        record.CancelRequested = true;
+        await SaveAsync(record, ct);
+        return true;
+    }
+
+    /// <summary>The oldest Queued record's request, or null when nothing waits (the worker's poll).</summary>
+    public async Task<IndexRunRequest?> NextQueuedAsync(CancellationToken ct) =>
+        (await ListAsync(ct)).FirstOrDefault(r => r.Status == IndexRunStatus.Queued && r.Request is not null)?.Request;
+
+    /// <summary>True while a run is queued or running: answers then read a store between stages (Chapter 19).</summary>
+    public async Task<bool> IsRunInFlightAsync(CancellationToken ct) =>
+        (await ListAsync(ct)).Any(r => r.Status is IndexRunStatus.Queued or IndexRunStatus.Running);
+
+    /// <summary>The newest completed run's id, which keys the answer cache; null before the first run.</summary>
+    public async Task<string?> LatestCompletedRunIdAsync(CancellationToken ct) =>
+        (await ListAsync(ct)).LastOrDefault(r => r.Status == IndexRunStatus.Completed)?.RunId;
+
+    // ---------------------------------------------------------------- Chapter 19: the query lease
+
+    private string LeasePath => Path.Combine(Root, "query-lease.json");
+
+    /// <summary>A question in flight renews the lease (every 10 s; it expires 30 s after the last renewal).</summary>
+    public async Task RenewLeaseAsync(TimeSpan expiry, CancellationToken ct)
+    {
+        await _write.WaitAsync(ct);
+        try
+        {
+            Directory.CreateDirectory(Root);
+            var now = time.GetUtcNow();
+            var temp = $"{LeasePath}.{Guid.NewGuid():N}.tmp";
+            await File.WriteAllTextAsync(temp, JsonSerializer.Serialize(new QueryLeaseRecord(now, now + expiry), FileStageOutputStore.Json), ct);
+            File.Move(temp, LeasePath, overwrite: true);
+        }
+        finally
+        {
+            _write.Release();
+        }
+    }
+
+    /// <summary>When any question last renewed the lease; null if no question ever has.</summary>
+    public async Task<DateTimeOffset?> LastLeaseRenewalAsync(CancellationToken ct)
+    {
+        if (!File.Exists(LeasePath)) return null;
+        await _write.WaitAsync(ct);
+        try
+        {
+            return JsonSerializer.Deserialize<QueryLeaseRecord>(await File.ReadAllTextAsync(LeasePath, ct), FileStageOutputStore.Json)?.Renewed;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        finally
+        {
+            _write.Release();
+        }
+    }
+
     public void Track(string runId, CancellationTokenSource cancel) => _tracked[runId] = cancel;
 
     public void Untrack(string runId) => _tracked.TryRemove(runId, out _);
 
-    /// <summary>"Queued" or "Running" records left by an earlier process become Interrupted, and so resumable.</summary>
+    /// <summary>
+    /// "Running" records left by an earlier process become Interrupted, and so resumable. Queued records stay queued:
+    /// from Chapter 19 the store is the queue, and the API may have queued a run while the Indexer was down.
+    /// </summary>
     public async Task MarkAbandonedAsInterruptedAsync(CancellationToken ct)
     {
         foreach (var record in await ListAsync(ct))
         {
-            if (record.Status is not (IndexRunStatus.Queued or IndexRunStatus.Running) || _tracked.ContainsKey(record.RunId)) continue;
+            if (record.Status is not IndexRunStatus.Running || _tracked.ContainsKey(record.RunId)) continue;
             CloseAttempt(record, IndexRunStatus.Interrupted, "abandoned by an earlier process");
             record.Status = IndexRunStatus.Interrupted;
             await SaveAsync(record, ct);
@@ -214,3 +288,6 @@ public sealed class IndexRunStore(Channel<IndexRunRequest> requests, IRunConfigu
     public string CorpusPath(string corpusVersion) =>
         Path.GetFullPath(Path.Combine(options.Value.CorpusRoot, corpusVersion.Replace(" v", "-v", StringComparison.Ordinal)));
 }
+
+/// <summary>The query lease as the run store keeps it: when it was last renewed and when it expires.</summary>
+public sealed record QueryLeaseRecord(DateTimeOffset Renewed, DateTimeOffset Expires);

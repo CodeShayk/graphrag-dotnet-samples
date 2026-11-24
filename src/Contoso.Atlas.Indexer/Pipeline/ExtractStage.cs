@@ -13,7 +13,7 @@ namespace Contoso.Atlas.Indexer.Pipeline;
 /// scope and store each result (a quarantine entry included) as the unit's output.
 /// </summary>
 public sealed class ExtractStage(EntityExtractor extractor, IStageOutputStore outputs, IOptions<IndexingOptions> indexing,
-    ExtractionPrompts prompts) : IIndexStage
+    ExtractionPrompts prompts, GpuSchedule? schedule = null) : IIndexStage
 {
     public string Name => "extract";
 
@@ -35,6 +35,7 @@ public sealed class ExtractStage(EntityExtractor extractor, IStageOutputStore ou
             async (unit, token) =>
             {
                 using var scope = CacheScope.Begin(unit.Id);           // Section 13.3
+                if (schedule is not null) await schedule.WaitForGpuAsync(token);   // Chapter 19: questions win
                 UnitExtraction result = await extractor.ExtractAsync(unit, token);
                 await outputs.PutAsync(Name, StageKeys.Extraction(unit, run.Versions), result, token);
                 run.Progress.Completed(Name, result);

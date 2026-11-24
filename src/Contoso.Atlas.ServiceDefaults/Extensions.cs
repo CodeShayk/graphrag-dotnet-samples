@@ -9,10 +9,11 @@ using OpenTelemetry.Trace;
 
 namespace Microsoft.Extensions.Hosting;
 
-// Aspire service defaults: OpenTelemetry, health checks, service discovery and HTTP resilience.
-// Stays close to the Aspire 13.x template until Chapter 19 wires up the finished service.
-// Note (Chapter 4): ConfigureHttpClientDefaults adds the standard resilience handler to every HttpClient,
-// which is why Atlas's "ollama" client removes inherited handlers before adding its own circuit breaker.
+// Aspire service defaults: OpenTelemetry, health checks and service discovery.
+// Chapter 19 (Listing 19.6): the tracer subscribes to Atlas's sources (Atlas.Llm, Atlas.Search, Atlas.Indexing), and the
+// template's standard resilience handler is gone from ConfigureHttpClientDefaults: its ~10 s attempt and ~30 s total
+// timeouts would cancel a long generation and retry it. The "ollama" client keeps Chapter 4's circuit breaker and
+// 15-minute backstop.
 public static class Extensions
 {
     private const string HealthEndpointPath = "/health";
@@ -23,11 +24,7 @@ public static class Extensions
         builder.ConfigureOpenTelemetry();
         builder.AddDefaultHealthChecks();
         builder.Services.AddServiceDiscovery();
-        builder.Services.ConfigureHttpClientDefaults(http =>
-        {
-            http.AddStandardResilienceHandler();
-            http.AddServiceDiscovery();
-        });
+        builder.Services.ConfigureHttpClientDefaults(http => http.AddServiceDiscovery()); // standard resilience handler removed: its timeouts cancel long generations
         return builder;
     }
 
@@ -46,6 +43,7 @@ public static class Extensions
                 .AddRuntimeInstrumentation())
             .WithTracing(tracing => tracing
                 .AddSource(builder.Environment.ApplicationName)
+                .AddSource("Atlas.Llm", "Atlas.Search", "Atlas.Indexing")   // Chapter 19, Listing 19.6
                 .AddAspNetCoreInstrumentation(o => o.Filter = context =>
                     !context.Request.Path.StartsWithSegments(HealthEndpointPath)
                     && !context.Request.Path.StartsWithSegments(AlivenessEndpointPath))

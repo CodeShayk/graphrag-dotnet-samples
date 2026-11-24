@@ -180,7 +180,7 @@ public sealed class ClusterStage(HierarchyBuilder hierarchy, IGraphStore store, 
 /// reports whose community no longer exists (the sweep deletes a report no community holds).
 /// </summary>
 public sealed class ReportStage(ReportGenerator generator, ReportPrompt prompt, ReportRunLog runLog, IGraphStore store,
-    IStageOutputStore outputs, IOptions<IndexingOptions> indexing) : IIndexStage
+    IStageOutputStore outputs, IOptions<IndexingOptions> indexing, GpuSchedule? schedule = null) : IIndexStage
 {
     public string Name => "report";
 
@@ -201,10 +201,15 @@ public sealed class ReportStage(ReportGenerator generator, ReportPrompt prompt, 
         var o = indexing.Value;
         int budget = ReportBudget.ContextBudget(ReportBudget.LoadedContext, ReportBudget.OutputReserve, o.TokenizerRatio, o.ReportTemplateTokens);
         int quarantinedBefore = runLog.Quarantined.Count;
+        if (schedule is not null) await schedule.WaitForGpuAsync(ct);              // Chapter 19: before the first report call
         var generated = await generator.GenerateAsync(run.Communities,
             plan.Regenerate.Select(c => c.Id).ToHashSet(StringComparer.Ordinal),
             plan.Reuse.ToDictionary(r => r.CommunityId, StringComparer.Ordinal), budget,
-            async (written, token) => await outputs.PutAsync(Name, run.RunId, (List<CommunityReport>)[.. plan.Reuse, .. written], token),
+            async (written, token) =>
+            {
+                await outputs.PutAsync(Name, run.RunId, (List<CommunityReport>)[.. plan.Reuse, .. written], token);
+                if (schedule is not null) await schedule.WaitForGpuAsync(token);   // and before each next one
+            },
             ct);
         run.Progress.Completed(Name, generated.Count);
         run.Progress.Quarantined(Name, runLog.Quarantined.Count - quarantinedBefore);
@@ -223,8 +228,8 @@ public sealed class ReportStage(ReportGenerator generator, ReportPrompt prompt, 
 /// Chapter 10's rule for entities, text units and reports: embed only rows whose stored input hash and embedding space
 /// don't already match, in batches of 32.
 /// </summary>
-public sealed class EmbedStage(IVectorIndex index, EmbeddingInputs inputs, EmbeddingBatcher batcher, IOptions<EmbeddingOptions> options)
-    : IIndexStage
+public sealed class EmbedStage(IVectorIndex index, EmbeddingInputs inputs, EmbeddingBatcher batcher, IOptions<EmbeddingOptions> options,
+    GpuSchedule? schedule = null) : IIndexStage
 {
     public string Name => "embed";
 
@@ -259,6 +264,7 @@ public sealed class EmbedStage(IVectorIndex index, EmbeddingInputs inputs, Embed
                 else pending.Add((id, text));
             }
             if (pending.Count == 0) continue;
+            if (schedule is not null) await schedule.WaitForGpuAsync(ct);      // Chapter 19
             var vectors = await batcher.EmbedAsync([.. pending.Select(p => p.Input)], ct);
             await index.UpsertAsync(target.Key,
                 [.. pending.Select((p, i) => new VectorRecord(p.Id, vectors[i], space.ToString(), EmbeddingInputs.Hash(p.Input)))], ct);

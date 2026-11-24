@@ -3,11 +3,14 @@
   <PropertyGroup>
     <!-- Storage credentials come from user-secrets on this project (Appendix A.4). -->
     <UserSecretsId>contoso-atlas-api</UserSecretsId>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
     <ProjectReference Include="..\Contoso.Atlas.ServiceDefaults\Contoso.Atlas.ServiceDefaults.csproj" />
+    <!-- Chapter 19: the index-run endpoints and the run store (the queue the Indexer polls, and the query lease). -->
+    <ProjectReference Include="..\Contoso.Atlas.Indexer\Contoso.Atlas.Indexer.csproj" />
   </ItemGroup>
 
 </Project>

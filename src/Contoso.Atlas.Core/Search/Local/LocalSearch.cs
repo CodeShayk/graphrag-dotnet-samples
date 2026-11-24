@@ -78,10 +78,27 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
     public async Task<LocalPrepared> PrepareAsync(string question, IReadOnlySet<string> accessScope, CancellationToken ct)
     {
         var vector = await seeds.EmbedAsync(question, ct);
-        var seedResult = await seeds.FindAsync(question, vector, ct);
-        var candidates = await GatherAsync(question, seedResult, vector, accessScope, ct);
+        SeedResult seedResult;
+        using (var span = AtlasTelemetry.Search.StartActivity("local.seeds"))      // Chapter 19, Listing 19.7
+        {
+            seedResult = await seeds.FindAsync(question, vector, ct);
+            span?.SetTag("atlas.seed.ids", seedResult.Seeds.Select(s => s.EntityId).ToArray());
+            span?.SetTag("atlas.seed.via", seedResult.Seeds.Select(s => s.Via).ToArray());
+        }
+        LocalCandidates candidates;
+        using (var span = AtlasTelemetry.Search.StartActivity("local.expand"))
+        {
+            candidates = await GatherAsync(question, seedResult, vector, accessScope, ct);
+            span?.SetTag("atlas.pool.relationships", candidates.Edges.Count);
+            span?.SetTag("atlas.pool.units", candidates.Units.Count);
+            span?.SetTag("atlas.pool.reports", candidates.Reports.Count);
+            span?.SetTag("atlas.pool.units_dropped_by_access", candidates.UnitsDroppedByAccess);
+            if (candidates.Fusion is { } fusion) span?.SetTag("atlas.fusion.pinned", fusion.Pinned.Count);
+        }
+        using var budgetSpan = AtlasTelemetry.Search.StartActivity("local.budget");
         int fixedTokens = prompt.FixedTokens(tokens, question);
         var budget = LocalBudget.For(options.Value.Search.Local, LoadedContext, options.Value.Search.TokenizerRatio, fixedTokens);
+        budgetSpan?.SetTag("atlas.budget.total", budget.Total);
         return new LocalPrepared(question, candidates, budget, fixedTokens);
     }
 

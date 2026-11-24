@@ -1,5 +1,6 @@
 using Contoso.Atlas.Core.Baseline;
 using Contoso.Atlas.Core.Configuration;
+using Contoso.Atlas.Core.Llm;
 using Contoso.Atlas.Core.Search.Drift;
 using Contoso.Atlas.Core.Search.Global;
 using Contoso.Atlas.Core.Search.Hybrid;
@@ -48,12 +49,60 @@ public sealed class PreparedAnswer
     /// <summary>Chapter 20: the access-scope filter removed candidates this question would otherwise have read.</summary>
     public bool ScopeRemovedCandidates { get; init; }
 
-    public Func<string, CancellationToken, Task<AnswerResolution>> ResolveAsync { get; init; } =
-        (text, _) => Task.FromResult(new AnswerResolution(text, []));
+    /// <summary>The citations an answer's text resolves to; sync, so a stream can finish without another store read.</summary>
+    public Func<string, AnswerResolution> Resolve { get; init; } = text => new AnswerResolution(text, []);
 
     /// <summary>One rebuild at three-quarters of the budget when the truncation probe flags the call; null when the mode has none.</summary>
     public Func<CancellationToken, Task<PreparedAnswer>>? RebuildAsync { get; init; }
+
+    // ---------------------------------------------------------------- Chapter 19: streaming
+
+    /// <summary>The citable handles and their text, which the gate checks each streamed sentence against.</summary>
+    public IReadOnlyDictionary<string, string> Context => Supplied;
+
+    /// <summary>True while an index run is queued or running: the done event says so and the answer isn't cached.</summary>
+    public bool IndexInFlight { get; set; }
+
+    /// <summary>The probe that judges the streamed call once its usage arrives (set by the ask layer).</summary>
+    public TruncationProbe? Probe { get; set; }
+
+    /// <summary>The prompt tokens Ollama reported (prompt_eval_count), from the stream's final update.</summary>
+    public long? InputTokens { get; private set; }
+
+    /// <summary>Collects UsageContent from a streamed update for the probe.</summary>
+    public void Observe(ChatResponseUpdate update)
+    {
+        foreach (var usage in update.Contents.OfType<UsageContent>())
+            if (usage.Details.InputTokenCount is { } input) InputTokens = input;
+    }
+
+    /// <summary>
+    /// The end of a streamed answer: the kept sentences' citations, or a refusal when nothing survived; the probe can
+    /// only mark the answer suspect now, after the sentences went out.
+    /// </summary>
+    public FinalAnswer Finish(IReadOnlyList<string> kept, GateCounters counts)
+    {
+        var verdict = Probe?.Check(EstimatedTokens, InputTokens, 16384);
+        var resolution = kept.Count == 0 ? new AnswerResolution(AskService.RefusalLine, []) : Resolve(string.Join(" ", kept));
+        bool refused = kept.Count == 0 || resolution.Citations.Count == 0 && Gated;
+        return new FinalAnswer(refused ? AskService.RefusalLine : resolution.Text, refused ? [] : resolution.Citations, counts, refused,
+            verdict?.Suspect == true, IndexInFlight, refused ? SearchedDocuments : [], refused ? Seeds : []);
+    }
 }
+
+/// <summary>A streamed answer's end: what the done (or refusal) event carries.</summary>
+public sealed record FinalAnswer(string Text, IReadOnlyList<Citation> Citations, GateCounters Gate, bool Refused, bool ProbeSuspect,
+    bool IndexInFlight, IReadOnlyList<string> SearchedDocuments, IReadOnlyList<string> Seeds)
+{
+    /// <summary>{"citations":{"R2":"DOC-ADR-0023"},"dropped":0,"indexInFlight":false,...}</summary>
+    public AnswerFooter Footer => new(
+        Citations.GroupBy(c => c.Handle).ToDictionary(g => g.Key, g => string.Join(", ", g.Select(c => c.DocumentId).Distinct())),
+        Gate.Unsupplied + Gate.Unsupported + Gate.Uncited, IndexInFlight, ProbeSuspect, Gate, SearchedDocuments, Seeds);
+}
+
+/// <summary>The done event's data: resolved citations by handle, dropped sentences, the in-flight and suspect flags.</summary>
+public sealed record AnswerFooter(IReadOnlyDictionary<string, string> Citations, int Dropped, bool IndexInFlight, bool Suspect,
+    GateCounters Gate, IReadOnlyList<string> SearchedDocuments, IReadOnlyList<string> Seeds);
 
 /// <summary>One answering mode behind the ask endpoints.</summary>
 public interface IAskMode
@@ -88,7 +137,7 @@ public sealed class LocalAskMode(LocalSearch local, IOptions<AtlasOptions> optio
             SuppliedContext = context.Text,
             Fusion = p.Candidates.Fusion,
             ScopeRemovedCandidates = p.Candidates.UnitsDroppedByAccess > 0,
-            ResolveAsync = (text, _) => Task.FromResult(new AnswerResolution(text, LocalAnswerer.Resolve(text, context).Citations)),
+            Resolve = text => new AnswerResolution(text, LocalAnswerer.Resolve(text, context).Citations),
             RebuildAsync = scale == 1.0 ? _ => Task.FromResult(Build(p, scope, 0.75)) : null,
         };
     }
@@ -100,17 +149,26 @@ public sealed class LocalAskMode(LocalSearch local, IOptions<AtlasOptions> optio
 }
 
 /// <summary>Global search (Chapter 15): the map calls in preparation, the reduce as the answering call.</summary>
-public sealed class GlobalAskMode(GlobalSearch global, ReduceStep reduce) : IAskMode
+public sealed class GlobalAskMode(GlobalSearch global, ReduceStep reduce, FindingCitationResolver findingCitations) : IAskMode
 {
     public string Name => AskModes.Global;
 
+    /// <summary>Chapter 19's --ignore-cancellation lab: the map calls run with CancellationToken.None (Development only).</summary>
+    public static readonly AsyncLocal<bool> IgnoreMapCancellation = new();
+
     public async Task<PreparedAnswer> PrepareAsync(string question, AccessScope scope, CancellationToken ct)
     {
-        var mapped = await global.MapAsync(question, dynamic: false, ct);
-        return Build(question, mapped, mapped.ReduceBudget, rebuild: true);
+        var mapped = await global.MapAsync(question, dynamic: false, IgnoreMapCancellation.Value ? CancellationToken.None : ct);
+        ct.ThrowIfCancellationRequested();
+        // Every finding the reduce could cite, resolved once now, so the answer's end needs no store read.
+        var findings = mapped.Points.SelectMany(p => p.Findings).Distinct().ToList();
+        var resolved = (await findingCitations.ResolveAsync(findings, ct)).GroupBy(c => c.Handle)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<Citation>)[.. g], StringComparer.Ordinal);
+        return Build(question, mapped, mapped.ReduceBudget, rebuild: true, resolved);
     }
 
-    private PreparedAnswer Build(string question, GlobalMapped mapped, int budget, bool rebuild)
+    private PreparedAnswer Build(string question, GlobalMapped mapped, int budget, bool rebuild,
+        IReadOnlyDictionary<string, IReadOnlyList<Citation>> resolved)
     {
         var read = mapped.ReadReports;
         var searched = read.Values.SelectMany(r => r.SourceDocumentIds).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
@@ -133,12 +191,16 @@ public sealed class GlobalAskMode(GlobalSearch global, ReduceStep reduce) : IAsk
             RankedDocuments = coverage,
             SuppliedContext = prepared.RowsText + "\n" + string.Join("\n", findings),
             EstimatedTokens = prepared.EstimatedTokens,
-            ResolveAsync = async (text, ct) =>
+            Resolve = text =>
             {
-                var answer = await reduce.ResolveAsync(question, text, prepared, mapped.Points.Count, ct);
-                return new AnswerResolution(answer.Text, answer.Citations);
+                var cited = ReduceStep.Handle().Matches(text).Select(m => m.Groups["h"].Value).Distinct()
+                    .Where(prepared.Handles.ContainsKey).ToList();
+                var citations = cited.SelectMany(h => prepared.Handles[h].Findings).Distinct()
+                    .SelectMany(f => resolved.GetValueOrDefault(f.ToString()) ?? [])
+                    .DistinctBy(c => (c.DocumentId, string.Join(";", c.SectionPaths), c.FirstPage)).ToList();
+                return new AnswerResolution(ReduceStep.StripUnsupplied(text, prepared.Handles), citations);
             },
-            RebuildAsync = rebuild ? _ => Task.FromResult(Build(question, mapped, budget * 3 / 4, rebuild: false)) : null,
+            RebuildAsync = rebuild ? _ => Task.FromResult(Build(question, mapped, budget * 3 / 4, rebuild: false, resolved)) : null,
         };
     }
 }
@@ -167,10 +229,10 @@ public sealed class DriftAskMode(DriftSearch drift, DriftReduce reduce) : IAskMo
             RankedDocuments = ranked,
             SuppliedContext = prepared.RowsText,
             EstimatedTokens = prepared.EstimatedTokens,
-            ResolveAsync = (text, _) =>
+            Resolve = text =>
             {
                 var answer = DriftReduce.Resolve(text, prepared);
-                return Task.FromResult(new AnswerResolution(answer.Text, answer.Citations));
+                return new AnswerResolution(answer.Text, answer.Citations);
             },
         };
     }
@@ -199,9 +261,9 @@ public sealed class VectorAskMode(BaselineIndex index, IOptions<BaselineOptions>
             SearchedDocuments = [.. documents.Order(StringComparer.Ordinal)],
             RankedDocuments = documents,
             SuppliedContext = excerpts,
-            ResolveAsync = (text, _) => Task.FromResult(new AnswerResolution(text, [.. BaselineRag.FindCitations(text)
+            Resolve = text => new AnswerResolution(text, [.. BaselineRag.FindCitations(text)
                 .Where(supplied.ContainsKey)
-                .Select(id => new Citation(id, id[..id.IndexOf('#')], [], null, null))])),
+                .Select(id => new Citation(id, id[..id.IndexOf('#')], [], null, null))]),
         };
     }
 }

@@ -19,7 +19,8 @@ public static partial class LlmServiceCollectionExtensions
             .Use((inner, sp) => new ConfigureOptionsChatClient(inner,
                 o => OllamaChatDefaults.Apply(o, Settings(sp, key))))
             .UseLogging()
-            .UseOpenTelemetry(sourceName: TelemetrySourceName)
+            .UseOpenTelemetry(sourceName: TelemetrySourceName,
+                configure: otel => otel.EnableSensitiveData = false)   // Chapter 19: content capture off, set in code
             .Use((inner, sp) => new TimeoutChatClient(inner, Settings(sp, key).Timeout));
         return services;
     }

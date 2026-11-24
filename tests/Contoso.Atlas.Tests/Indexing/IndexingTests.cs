@@ -238,40 +238,43 @@ public sealed class IndexingTests
         public Task<RunConfiguration> CurrentAsync(CancellationToken ct) => Task.FromResult(Current);
     }
 
-    private static (IndexRunStore Store, Channel<IndexRunRequest> Channel, FixedConfiguration Config, string Corpus) StoreSetup()
+    // Chapter 19: the run store is the queue (no channel); the worker polls it.
+    private static (IndexRunStore Store, FixedConfiguration Config, string Corpus) StoreSetup()
     {
-        var channel = Channel.CreateBounded<IndexRunRequest>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.Wait });
         var config = new FixedConfiguration(new RunConfiguration(Versions(), Settings()));
         var corpusRoot = TempFolder();
         var corpus = Directory.CreateDirectory(Path.Combine(corpusRoot, "atlas-corpus-v1.0")).FullName;
-        var store = new IndexRunStore(channel, config,
+        var store = new IndexRunStore(config,
             Options.Create(new IndexingOptions { RunsPath = TempFolder(), CorpusRoot = corpusRoot }), TimeProvider.System);
-        return (store, channel, config, corpus);
+        return (store, config, corpus);
     }
 
     [Fact]
     public async Task Queue_OneRunWaits_AThirdIsRefused_AndARefusedStartWritesNoRecord()
     {
-        var (store, channel, _, corpus) = StoreSetup();
+        var (store, _, corpus) = StoreSetup();
         var first = await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct);
         Assert.Equal("atlas-index-r1", first.Request!.RunId);
         Assert.Equal("atlas-corpus v1.0", (await store.GetAsync("atlas-index-r1", Ct))!.CorpusVersion);
+        Assert.Equal(first.Request, (await store.GetAsync("atlas-index-r1", Ct))!.Request);   // the record carries its request
+        Assert.Equal(first.Request, await store.NextQueuedAsync(Ct));
 
-        var refused = await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct);   // r1 still waits in the channel
+        var refused = await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct);   // r1 still waits in the store
         Assert.Equal(new QueueResult(null, null), refused);
         Assert.Single(await store.ListAsync(Ct));
 
-        Assert.True(channel.Reader.TryRead(out _));                                      // the worker takes r1
+        await store.BeginAttemptAsync("atlas-index-r1", Ct);                             // the worker takes r1
+        Assert.Null(await store.NextQueuedAsync(Ct));
         var second = await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct);
         Assert.Equal("atlas-index-r2", second.Request!.RunId);
+        Assert.True(await store.IsRunInFlightAsync(Ct));
     }
 
     [Fact]
     public async Task Resume_IsRefusedWhenAPromptVersionChanged_AndTheRunStaysResumable()
     {
-        var (store, channel, config, corpus) = StoreSetup();
+        var (store, config, corpus) = StoreSetup();
         var request = (await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct)).Request!;
-        channel.Reader.TryRead(out _);
         await store.BeginAttemptAsync(request.RunId, Ct);
         await store.FinishAttemptAsync(request.RunId, IndexRunStatus.Interrupted, null, CancellationToken.None);
 
@@ -290,9 +293,8 @@ public sealed class IndexingTests
     [Fact]
     public async Task Startup_MarksAbandonedRunsInterrupted()
     {
-        var (store, channel, _, corpus) = StoreSetup();
+        var (store, _, corpus) = StoreSetup();
         var request = (await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct)).Request!;
-        channel.Reader.TryRead(out _);
         await store.BeginAttemptAsync(request.RunId, Ct);              // the process dies here
 
         await store.MarkAbandonedAsInterruptedAsync(Ct);
@@ -311,8 +313,9 @@ public sealed class IndexingTests
     private static async Task<IndexRunRecord> RunWorkerAsync(Func<IndexRunRequest, CancellationToken, Task> pipeline,
         Func<IndexRunStore, IndexWorker, string, Task> whileRunning)
     {
-        var (store, channel, _, corpus) = StoreSetup();
-        var worker = new IndexWorker(channel, store, new ScriptedPipeline(pipeline), NullLogger<IndexWorker>.Instance);
+        var (store, _, corpus) = StoreSetup();
+        var worker = new IndexWorker(store, new ScriptedPipeline(pipeline),
+            Options.Create(new ServingOptions { PollInterval = TimeSpan.FromMilliseconds(20) }), TimeProvider.System, NullLogger<IndexWorker>.Instance);
         await worker.StartAsync(Ct);
         var request = (await store.TryQueueAsync(new StartIndexRun(Corpus: corpus), Ct)).Request!;
         await whileRunning(store, worker, request.RunId);

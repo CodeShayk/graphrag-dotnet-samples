@@ -1,13 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- Chapter 13: the Web SDK, because the index-run endpoints and IndexWorker share one in-process request channel.
-       Chapter 19 moves the endpoints into Contoso.Atlas.Api. -->
+  <!-- Chapter 13: the Web SDK, because the index-run endpoints and IndexWorker shared one process. Chapter 19 moves the
+       endpoints into Contoso.Atlas.Api (which references this project for the run store) and keeps the Web host for
+       health checks under Aspire. -->
   <PropertyGroup>
     <UserSecretsId>contoso-atlas-indexer</UserSecretsId>
+    <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
+    <ProjectReference Include="..\Contoso.Atlas.ServiceDefaults\Contoso.Atlas.ServiceDefaults.csproj" />
   </ItemGroup>
 
   <ItemGroup>

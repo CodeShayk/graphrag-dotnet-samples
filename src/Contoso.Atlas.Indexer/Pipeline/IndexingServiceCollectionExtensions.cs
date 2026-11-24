@@ -1,4 +1,3 @@
-using System.Threading.Channels;
 using Contoso.Atlas.Core.Configuration;
 using Contoso.Atlas.Core.Embeddings;
 using Contoso.Atlas.Core.Extraction;
@@ -17,8 +16,9 @@ public static class IndexingServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the index run host: every stage from Chapters 5 to 12 (keyed clients, store, embeddings, extraction,
-    /// resolution, reports), the hash-keyed stage outputs, the run store, the request channel (capacity 1: one run
-    /// executes while one waits), the pipeline and <see cref="IndexWorker"/>. Map the endpoints with MapIndexRuns.
+    /// resolution, reports), the hash-keyed stage outputs, the run store (from Chapter 19 also the queue: one run
+    /// executes while one waits), the pipeline and <see cref="IndexWorker"/>, which polls the store for queued runs.
+    /// Map the endpoints with MapIndexRuns (the API does, from Chapter 19).
     /// </summary>
     public static IServiceCollection AddAtlasIndexing(this IServiceCollection services, IConfiguration config, string promptsDirectory)
     {
@@ -34,8 +34,6 @@ public static class IndexingServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(new PromptsDirectory(promptsDirectory));
-        services.AddSingleton(_ => Channel.CreateBounded<IndexRunRequest>(
-            new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.Wait, SingleReader = true }));
         services.AddSingleton(sp => new FileStageOutputStore(sp.GetRequiredService<IOptions<IndexingOptions>>().Value.OutputsPath));
         services.AddSingleton<IStageOutputStore>(sp => sp.GetRequiredService<FileStageOutputStore>());
         services.TryAddSingleton<IRunConfigurationSource, LiveRunConfigurationSource>();
@@ -55,6 +53,37 @@ public static class IndexingServiceCollectionExtensions
         services.AddSingleton<IncrementalUpdate>();
         services.AddSingleton<IndexPipeline>();
         services.AddHostedService<IndexWorker>();
+        return services;
+    }
+
+    /// <summary>
+    /// Chapter 19, for the API: the run store and what a new run record needs (the live configuration source), without
+    /// the stages or the worker. Needs AddAtlasLlm, AddAtlasGraphStore and AddAtlasEmbeddings.
+    /// </summary>
+    public static IServiceCollection AddAtlasIndexRunStore(this IServiceCollection services, IConfiguration config, string promptsDirectory)
+    {
+        services.AddOptions<AtlasOptions>().Bind(config.GetSection(AtlasOptions.SectionName));
+        services.AddOptions<IndexingOptions>().Bind(config.GetSection(IndexingOptions.SectionName));
+        services.AddOptions<ExtractionOptions>().Bind(config.GetSection(ExtractionOptions.SectionName));
+        services.AddOptions<ResolutionOptions>().Bind(config.GetSection(ResolutionOptions.SectionName));
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton(new PromptsDirectory(promptsDirectory));
+        services.TryAddSingleton<IRunConfigurationSource, LiveRunConfigurationSource>();
+        services.TryAddSingleton<IndexRunStore>();
+        services.TryAddSingleton<QueryLeases>();
+        return services;
+    }
+
+    /// <summary>
+    /// Chapter 19: the GPU schedule batch work waits on before each model call (Atlas:Serving's batch window, query
+    /// leases and quiet period). The Indexer host and Chapter 18's harness register it; the extract, report and embed
+    /// stages call it when it is registered.
+    /// </summary>
+    public static IServiceCollection AddAtlasGpuSchedule(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddOptions<ServingOptions>().Bind(config.GetSection(ServingOptions.SectionName));
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<GpuSchedule>();
         return services;
     }
 

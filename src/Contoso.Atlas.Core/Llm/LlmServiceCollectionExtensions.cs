@@ -52,6 +52,9 @@ public static partial class LlmServiceCollectionExtensions
             sp.GetRequiredService<IOptions<IndexingOptions>>().Value.CachePath));   // Atlas:Indexing:CachePath
         services.TryAddSingleton<UsageCounter>();                               // token sums for the run record
         services.TryAddSingleton<CacheCounters>();                              // Chapter 18: cache hits and misses per key
+        services.AddOptions<ServingOptions>().Bind(config.GetSection(ServingOptions.SectionName))   // Chapter 19
+            .Validate(o => o.SlotsPerModel > 0, "Atlas:Serving:SlotsPerModel must equal the server's OLLAMA_NUM_PARALLEL (2).");
+        services.TryAddSingleton<SlotGates>();
 
         foreach (var (key, modelKey) in ModelKeys)
         {
@@ -83,15 +86,18 @@ public static partial class LlmServiceCollectionExtensions
                             [Settings(sp, key).Digest, "atlas-cache@v1", StructureAwareChunker.Version],
                     })
                 .Use((inner, sp) => new CacheCountingChatClient(inner, sp.GetRequiredService<CacheCounters>(), key, inside: true))
+                // Chapter 19: just inside the cache and outside telemetry, so a hit never takes a slot and a span measures the call alone
+                .Use((inner, sp) => new SlotGateChatClient(inner, sp.GetRequiredService<SlotGates>().For(Settings(sp, key).Model)))
                 .Use((inner, sp) => new UsageCountingChatClient(inner, sp.GetRequiredService<UsageCounter>()))   // inside the cache: hits add nothing
-                .UseOpenTelemetry(sourceName: TelemetrySourceName)
+                .UseOpenTelemetry(sourceName: TelemetrySourceName,
+                    configure: otel => otel.EnableSensitiveData = false)   // Chapter 19: content capture off, set in code
                 .Use((inner, sp) => new TimeoutChatClient(inner, Settings(sp, key).Timeout));
         }
 
         services.AddEmbeddingGenerator(sp => new OllamaApiClient(
                 sp.GetRequiredService<IHttpClientFactory>().CreateClient("ollama"),
                 config["Atlas:Models:Embedding"]!))
-            .UseOpenTelemetry(sourceName: TelemetrySourceName);
+            .UseOpenTelemetry(sourceName: TelemetrySourceName, configure: otel => otel.EnableSensitiveData = false);
 
         return services;
     }

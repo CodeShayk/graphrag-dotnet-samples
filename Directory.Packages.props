@@ -47,6 +47,10 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.21.0" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.21.0" />
   </ItemGroup>
+  <ItemGroup Label="Aspire hosting integrations (Chapter 19)">
+    <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="13.6.5" />
+    <PackageVersion Include="CommunityToolkit.Aspire.Hosting.Ollama" Version="13.6.1" />
+  </ItemGroup>
   <!-- Aspire: the AppHost SDK version (13.6.5) is pinned in src/Contoso.Atlas.AppHost's Sdk attribute,
        and the SDK adds Aspire.Hosting.AppHost at that version implicitly. -->
   <ItemGroup Label="Tests">

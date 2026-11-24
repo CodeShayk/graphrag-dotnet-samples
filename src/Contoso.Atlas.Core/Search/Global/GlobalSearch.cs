@@ -49,6 +49,7 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
     {
         var o = globalOptions.Value;
         double ratio = atlas.Value.Search.TokenizerRatio;
+        using var planSpan = AtlasTelemetry.Search.StartActivity("global.plan");   // Chapter 19
         var tree = new CommunityTree(await store.GetCommunityReportsAsync(ct));
         int ratingsBefore = selector.RatingCalls, callsBefore = map.Calls;
 
@@ -57,6 +58,10 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
         int budget = MapPlanner.BatchBudget(o, MapStep.LoadedContext, ratio, prompts.MapFixedTokens(question));
         var plan = MapPlanner.Plan(rendered, budget, AnswerSampling.Current?.Seed is { } seed ? (int)seed : o.ShuffleSeed);   // Chapter 18: the request seed
 
+        planSpan?.SetTag("atlas.map.batches_planned", plan.Batches.Count);
+        planSpan?.SetTag("atlas.map.reports", rendered.Count);
+        planSpan?.Dispose();
+        using var mapSpan = AtlasTelemetry.Search.StartActivity("global.map");
         var results = new List<(int Order, MapBatchResult Result)>();
         int split = 0;
         await Parallel.ForEachAsync(plan.Batches,
@@ -81,6 +86,8 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
             });
 
         var ordered = results.OrderBy(r => r.Order).Select(r => r.Result).ToList();   // finishing order can't matter
+        mapSpan?.SetTag("atlas.map.batches_failed", ordered.Count(r => !r.Succeeded));
+        mapSpan?.SetTag("atlas.map.split", split);
         var points = ordered.Where(r => r.Succeeded).SelectMany(r => r.Points).ToList();
         var drops = new MapDrops();
         foreach (var r in ordered) drops.Add(r.Drops);

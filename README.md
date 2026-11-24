@@ -55,7 +55,7 @@ src/
   Contoso.Atlas.Indexer/       indexing host (pipeline from Chapter 13)
   Contoso.Atlas.Api/           query host (endpoints from Chapters 13-19)
   Contoso.Atlas.ServiceDefaults/ OpenTelemetry, health checks, resilience defaults
-  Contoso.Atlas.AppHost/       Aspire 13.x AppHost (minimal until Chapter 19)
+  Contoso.Atlas.AppHost/       Aspire 13.x AppHost: Ollama, the graph store, the API and the Indexer (Chapter 19)
 tests/Contoso.Atlas.Tests/   unit, golden-file and integration tests (Golden/, Labels/)
 chapters/ChapterNN-<slug>/   one small lab console per chapter, with README.md, appsettings.json and captures/
 tools/CorpusGenerator/       regenerates the sample corpus's Word and PDF files from text sources
@@ -90,3 +90,4 @@ apart from its `.gitkeep`.
 | 16 DRIFT Search | `chapters/Chapter16-DRIFT-Search` | `ask --question q7 --depth N` (with `Atlas__Llm__answering__Seed`) | Chapter 13's index with report vectors; Ollama with `atlas-qwen3-16k` and `nomic-embed-text`; Neo4j or PostgreSQL |
 | 17 Hybrid Retrieval, Routing and Answer Quality | `chapters/Chapter17-Hybrid-Retrieval-and-Routing` | `fulltext --ensure`, `route --all`, `keyword --query <text>`, `ask --question <text>`, `query --question <text>` | Chapter 13's index; Neo4j or PostgreSQL; Ollama with `atlas-qwen3-16k` and `nomic-embed-text` for `route` (classifier), `ask` and `query`; `query` on PostgreSQL needs the `atlas_query` role |
 | 18 Evaluating GraphRAG Against the Baseline | `chapters/Chapter18-Evaluation` | `answer --questions eval/questions@v1.json --configs "vector,local,global,routed" --seeds "42,7,11" [--run eval-rN]`, `judge --run eval-rN`, `report --run eval-rN` | Chapter 13's index; Neo4j or PostgreSQL; Ollama with `atlas-qwen3-16k` and `nomic-embed-text` for `answer`, `atlas-judge-16k` (`gemma3:12b`) for `judge` |
+| 19 Serving Atlas in Production | `chapters/Chapter19-Serving-Atlas` (the service: `src/Contoso.Atlas.AppHost`) | `stream --question q1 [--mode global] [--cancel-after 5s] [--ignore-cancellation]` | Docker with GPU passthrough; the AppHost starts Ollama, Neo4j or PostgreSQL, the API and the Indexer |

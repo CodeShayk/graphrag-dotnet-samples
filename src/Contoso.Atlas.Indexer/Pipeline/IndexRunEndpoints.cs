@@ -4,6 +4,11 @@ using Microsoft.AspNetCore.Routing;
 
 namespace Contoso.Atlas.Indexer.Pipeline;
 
+/// <summary>
+/// POST /api/index/runs, GET /api/index/runs/{runId} and POST /api/index/runs/{runId}/cancel. Chapter 13 mapped them in
+/// the Indexer beside the worker; Chapter 19 maps them in Contoso.Atlas.Api, which writes Queued records that the
+/// Indexer's worker polls for.
+/// </summary>
 public static class IndexRunEndpoints
 {
     public static IEndpointRouteBuilder MapIndexRuns(this IEndpointRouteBuilder app)
@@ -27,8 +32,8 @@ public static class IndexRunEndpoints
         runs.MapGet("/{runId}", async (string runId, IndexRunStore store, CancellationToken ct) =>
             await store.GetAsync(runId, ct) is { } record ? Results.Ok(record) : Results.NotFound());
 
-        runs.MapPost("/{runId}/cancel", (string runId, IndexRunStore store) =>
-            store.Cancel(runId) ? Results.Accepted() : Results.NotFound());
+        runs.MapPost("/{runId}/cancel", async (string runId, IndexRunStore store, CancellationToken ct) =>
+            await store.RequestCancelAsync(runId, ct) ? Results.Accepted() : Results.NotFound());
 
         return app;
     }

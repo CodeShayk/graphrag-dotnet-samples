@@ -10,6 +10,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <ProjectReference Include="..\..\src\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
+    <!-- Chapter 19: the harness waits on the Indexer's GPU schedule (batch window, query leases). -->
+    <ProjectReference Include="..\..\src\Contoso.Atlas.Indexer\Contoso.Atlas.Indexer.csproj" />
   </ItemGroup>
 
 </Project>

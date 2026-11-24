@@ -29,6 +29,12 @@ public sealed record IndexRunRecord
     public List<RunAttempt> Attempts { get; init; } = [];
     public Dictionary<string, StageProgress> Stages { get; init; } = [];
     public Dictionary<string, DocumentFingerprint> Documents { get; init; } = [];
+
+    /// <summary>Chapter 19: what the worker runs when it picks this Queued record up (the run store is the queue).</summary>
+    public IndexRunRequest? Request { get; set; }
+
+    /// <summary>Chapter 19: set by the cancel endpoint in another process; the worker polls it every Atlas:Serving:PollInterval and cancels the run's token.</summary>
+    public bool CancelRequested { get; set; }
 }
 
 /// <summary>The body of POST /api/index/runs: a new run over a corpus folder, a resume or replay of a run, or an update.</summary>
@@ -40,7 +46,7 @@ public sealed record StartIndexRun(string? Corpus = null, string? ResumeRunId = 
 
 public enum IndexRunMode { New, Resume, Replay, Update }
 
-/// <summary>What the worker reads from the request channel.</summary>
+/// <summary>What the worker runs: stored on the Queued record (Chapter 19; Chapter 13 read it from a channel).</summary>
 public sealed record IndexRunRequest(string RunId, string CorpusPath, IndexRunMode Mode, string? PreviousRunId);
 
 /// <summary>TryQueueAsync's answer: the queued request, or the field that refused a resume, or neither (a run is already waiting).</summary>

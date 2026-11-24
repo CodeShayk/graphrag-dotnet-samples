@@ -3,12 +3,18 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <UserSecretsId>contoso-atlas-apphost</UserSecretsId>
-    <!-- ASPIRE010: the minimal AppHost runs without the Aspire CLI bundle until Chapter 19 sets up orchestration. -->
+    <!-- ASPIRE010: the AppHost runs with `dotnet run`, without the Aspire CLI bundle. -->
     <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL" />
+    <PackageReference Include="CommunityToolkit.Aspire.Hosting.Ollama" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Contoso.Atlas.Api\Contoso.Atlas.Api.csproj" />
+    <ProjectReference Include="..\Contoso.Atlas.Indexer\Contoso.Atlas.Indexer.csproj" />
   </ItemGroup>
 
 </Project>

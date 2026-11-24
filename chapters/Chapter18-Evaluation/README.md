@@ -60,5 +60,8 @@ their mode as `POST /api/ask/{mode}` does and `routed` lets the router choose as
 temperature in the ask request. Permission rows run as `eng-all`; global search, DRIFT and the vector baseline decline
 them before Chapter 20, which tests that gate.
 
+From Chapter 19 the harness is batch work: each model call waits for `Atlas:Serving:BatchWindow` (`19:00-07:00`)
+and for 60 s without a query lease. Set `Atlas__Serving__BatchWindow=always` to run it now.
+
 Nothing here was captured: your report carries your setup line, and a result on this sample corpus indicates
 direction only.

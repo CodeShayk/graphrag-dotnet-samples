@@ -5,6 +5,7 @@
 using Contoso.Atlas.Core.Chunking;
 using Contoso.Atlas.Core.Evaluation;
 using Contoso.Atlas.Core.Llm;
+using Contoso.Atlas.Indexer.Pipeline;
 using Contoso.Atlas.Labs;
 using Contoso.Atlas.Labs.Chapter18;
 using Microsoft.Extensions.AI;
@@ -57,6 +58,10 @@ builder.Services.AddSingleton(sp => new ProbingChatClient(sp.GetRequiredKeyedSer
 builder.Services.AddSingleton(sp => new PairwiseJudge(sp.GetRequiredService<ProbingChatClient>(), sp.GetRequiredService<JudgePrompt>(),
     sp.GetRequiredService<IOptions<JudgeSettings>>(), sp.GetRequiredService<ILogger<PairwiseJudge>>()));
 builder.Services.AddSingleton(sp => new GroundednessScorer(sp.GetRequiredService<ProbingChatClient>()));
+// Chapter 19: evaluation runs are batch work: they wait for the batch window and for questions to go quiet.
+builder.Services.AddAtlasIndexRunStore(builder.Configuration, LabPaths.PromptsDirectory);
+builder.Services.AddAtlasGpuSchedule(builder.Configuration);
+EvalLab.BeforeModelCallAsync = (services, ct) => services.GetRequiredService<GpuSchedule>().WaitForGpuAsync(ct);
 
 return await LabAsk.RunAsync(builder, (services, ct) => parsed.Command switch
 {

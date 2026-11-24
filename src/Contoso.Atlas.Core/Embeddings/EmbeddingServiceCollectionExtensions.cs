@@ -32,7 +32,8 @@ public static class EmbeddingServiceCollectionExtensions
             services.AddEmbeddingGenerator(sp => new OllamaApiClient(
                     sp.GetRequiredService<IHttpClientFactory>().CreateClient("ollama"),
                     config["Atlas:Models:Embedding"] is { Length: > 0 } model ? model : "nomic-embed-text"))
-                .UseOpenTelemetry(sourceName: LlmServiceCollectionExtensions.TelemetrySourceName);
+                .UseOpenTelemetry(sourceName: LlmServiceCollectionExtensions.TelemetrySourceName,
+                    configure: otel => otel.EnableSensitiveData = false);   // Chapter 19: content capture off, set in code
         }
         return services;
     }

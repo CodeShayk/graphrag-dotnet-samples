@@ -145,7 +145,7 @@ public static class EvalLab
         return 0;
     }
 
-    /// <summary>Chapter 19 makes the harness wait for the GPU here; until then it is a no-op.</summary>
+    /// <summary>Chapter 19: the harness waits on GpuSchedule.WaitForGpuAsync here (set by Program.cs); a no-op in tests.</summary>
     public static Func<IServiceProvider, CancellationToken, Task> BeforeModelCallAsync { get; set; } = (_, _) => Task.CompletedTask;
 
     public static async Task<EvalAnswer> AnswerOneAsync(IServiceProvider services, EvalQuestion q, string config, long seed,
