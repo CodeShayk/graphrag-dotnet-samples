@@ -21,6 +21,13 @@
     <PackageReference Include="Markdig" />
     <PackageReference Include="YamlDotNet" />
     <PackageReference Include="System.Numerics.Tensors" />
+    <PackageReference Include="Neo4j.Driver" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Pgvector" />
+  </ItemGroup>
+
+  <ItemGroup Label="SQL files, read with SqlResource.Read(&quot;Storage/PostgreSql/schema.sql&quot;) and so on">
+    <EmbeddedResource Include="Storage\PostgreSql\schema.sql" LogicalName="Storage/PostgreSql/schema.sql" />
   </ItemGroup>
 
   <ItemGroup>

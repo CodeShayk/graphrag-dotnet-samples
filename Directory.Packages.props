@@ -11,6 +11,12 @@
     <PackageVersion Include="CommunityToolkit.VectorData.InMemory" Version="1.0.1" />
     <PackageVersion Include="Microsoft.Extensions.VectorData.Abstractions" Version="10.11.1" />
   </ItemGroup>
+  <ItemGroup Label="Graph and vector stores">
+    <PackageVersion Include="Neo4j.Driver" Version="6.5.1" />
+    <PackageVersion Include="Npgsql" Version="10.0.4" />
+    <PackageVersion Include="Pgvector" Version="0.3.2" />
+    <PackageVersion Include="CommunityToolkit.VectorData.PgVector" Version="1.0.1" />
+  </ItemGroup>
   <ItemGroup Label="Tokenizers">
     <PackageVersion Include="Microsoft.ML.Tokenizers" Version="3.0.0" />
     <PackageVersion Include="Microsoft.ML.Tokenizers.Data.O200kBase" Version="3.0.0" />

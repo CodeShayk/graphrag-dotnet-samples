@@ -1,0 +1,66 @@
+using Contoso.Atlas.Core.Chunking;
+using Contoso.Atlas.Core.Parsing;
+
+namespace Contoso.Atlas.Core.Storage;
+
+public sealed record GraphEntity(
+    string Id, string Name, string Type, string Description, int Degree,
+    IReadOnlyList<string> AclGroups, IReadOnlyList<string> Flags);
+
+public sealed record GraphRelationship(
+    string SourceId, string TargetId,
+    string Kind,                       // "" for extracted links; OWNS, LEADS, MEMBER_OF when dated
+    string Description, double Weight,
+    IReadOnlyList<string> TextUnitIds,
+    DateOnly? ValidFrom, DateOnly? ValidTo);
+    // Chapter 8's observed range and inferred flag stay in the resolution output: the store keeps the stated interval.
+
+public sealed record MentionEdge(string TextUnitId, string EntityId);
+
+public sealed record NeighbourhoodQuery(
+    IReadOnlyList<string> SeedIds, int MaxHops,
+    IReadOnlySet<string> EntityTypes, int MaxRelationshipsPerEntity);   // an empty type set admits every type
+
+/// <summary>The seeds, every entity the expansion reached, and the relationships it walked.</summary>
+public sealed record Neighbourhood(IReadOnlyList<GraphEntity> Entities, IReadOnlyList<GraphRelationship> Relationships);
+
+/// <summary>One document behind an entity, reached through MENTIONS and HAS_CHUNK (Listings 9.14 and 9.15).</summary>
+public sealed record ProvenanceRecord(string DocumentId, string Title, string AclGroup, IReadOnlyList<string> TextUnitIds);
+
+/// <summary>A RELATED edge's stored key: source, target and kind.</summary>
+public sealed record RelationshipKey(string SourceId, string TargetId, string Kind)
+{
+    /// <summary>"{SourceId}|{TargetId}|{Kind}", the form Chapter 12's findings store.</summary>
+    public override string ToString() => $"{SourceId}|{TargetId}|{Kind}";
+
+    public static RelationshipKey Of(GraphRelationship r) => new(r.SourceId, r.TargetId, r.Kind);
+
+    public static RelationshipKey Parse(string key)
+    {
+        var parts = key.Split('|');
+        return parts.Length == 3
+            ? new RelationshipKey(parts[0], parts[1], parts[2])
+            : throw new FormatException($"'{key}' is not a relationship key of the form source|target|kind.");
+    }
+}
+
+/// <summary>
+/// What deleting a document removed, and the entities and relationships it left with empty provenance. What happens
+/// to those orphans is Chapter 13's decision.
+/// </summary>
+public sealed record DeletionResult(
+    string DocumentId, IReadOnlyList<string> RemovedTextUnitIds,
+    IReadOnlyList<string> OrphanedEntityIds, IReadOnlyList<RelationshipKey> OrphanedRelationships);
+
+public interface IGraphStore
+{
+    Task EnsureSchemaAsync(CancellationToken cancellationToken);
+    Task UpsertDocumentsAsync(IReadOnlyList<Document> documents, CancellationToken cancellationToken);
+    Task UpsertTextUnitsAsync(IReadOnlyList<TextUnit> units, CancellationToken cancellationToken);
+    Task UpsertEntitiesAsync(IReadOnlyList<GraphEntity> entities, CancellationToken cancellationToken);
+    Task UpsertRelationshipsAsync(IReadOnlyList<GraphRelationship> relationships, CancellationToken cancellationToken);
+    Task UpsertMentionsAsync(IReadOnlyList<MentionEdge> mentions, CancellationToken cancellationToken);
+    Task<Neighbourhood> GetNeighbourhoodAsync(NeighbourhoodQuery query, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProvenanceRecord>> GetProvenanceAsync(string entityId, CancellationToken cancellationToken);
+    Task<DeletionResult> DeleteDocumentAsync(string documentId, CancellationToken cancellationToken);
+}
