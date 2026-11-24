@@ -12,6 +12,12 @@ public sealed class HybridSearchOptions
 {
     public int CandidatesPerLeg { get; set; } = 20;
     public int RrfK { get; set; } = 60;
+
+    /// <summary>
+    /// Atlas:Search:Hybrid:Enabled (default true). False keeps Chapter 14's text-unit ranking with no keyword or vector
+    /// leg, so Chapter 18 can measure fusion against its absence (the local-unfused configuration).
+    /// </summary>
+    public bool Enabled { get; set; } = true;
 }
 
 /// <summary>
@@ -37,6 +43,24 @@ public sealed class HybridRetriever(IGraphStore store, IVectorIndex vectors, IOp
     ILogger<HybridRetriever> logger)
 {
     public const string Vector = "vector", Keyword = "keyword", Graph = "graph";
+
+    private static readonly AsyncLocal<bool> Suppressed = new();
+
+    /// <summary>False when Atlas:Search:Hybrid:Enabled is false or a <see cref="Suppress"/> scope is open.</summary>
+    public bool Enabled => options.Value.Enabled && !Suppressed.Value;
+
+    /// <summary>Chapter 18's local-unfused configuration: fusion off for the questions answered inside the scope.</summary>
+    public static IDisposable Suppress()
+    {
+        var previous = Suppressed.Value;
+        Suppressed.Value = true;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(bool previous) : IDisposable
+    {
+        public void Dispose() => Suppressed.Value = previous;
+    }
 
     public async Task<(IReadOnlyList<TextUnit> Units, HybridTrace Trace)> FuseAsync(string question,
         IReadOnlyList<TextUnit> graphRanked, ReadOnlyMemory<float> questionVector, IReadOnlySet<string> accessScope,

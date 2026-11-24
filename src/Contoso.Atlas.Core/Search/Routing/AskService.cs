@@ -18,8 +18,11 @@ using Microsoft.Extensions.Options;
 
 namespace Contoso.Atlas.Core.Search.Routing;
 
-/// <summary>The body of POST /api/ask and POST /api/ask/{mode}.</summary>
-public sealed record AskRequest(string Question);
+/// <summary>
+/// The body of POST /api/ask and POST /api/ask/{mode}. Seed and Temperature (Chapter 18) reach every answering call
+/// and global search's ShuffleSeed for this question; omitted, Atlas:Llm:answering's values apply.
+/// </summary>
+public sealed record AskRequest(string Question, long? Seed = null, float? Temperature = null);
 
 /// <summary>The citation gate's four counters, and how many sentences it kept.</summary>
 public sealed record GateCounters(int Kept, int Unsupplied, int Unsupported, int Unanchored, int Uncited)
@@ -82,6 +85,7 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
 
     public async Task<AskResponse> AnswerAsync(AskRequest request, AccessScope scope, string? mode, CancellationToken ct)
     {
+        using var sampling = AnswerSampling.Use(request.Seed, request.Temperature);
         var route = await router.ChooseAsync(request.Question, mode, ct);
         if (AskAccess.Decline(route.Mode, scope) is { } decline)
         {

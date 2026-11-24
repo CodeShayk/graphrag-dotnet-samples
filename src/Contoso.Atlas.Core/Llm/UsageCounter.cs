@@ -48,3 +48,39 @@ public sealed class UsageCountingChatClient(IChatClient inner, UsageCounter coun
         counter.Add(usage);
     }
 }
+
+/// <summary>
+/// Chapter 18: response-cache lookups and misses per keyed client. One counting client sits outside the cache (every
+/// lookup) and one inside it (every miss that reached the model); hits are the difference.
+/// </summary>
+public sealed class CacheCounters
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, long[]> _counts = new(StringComparer.Ordinal);
+
+    public (long Hits, long Misses) For(string key)
+    {
+        var c = _counts.GetOrAdd(key, _ => new long[2]);
+        long lookups = Interlocked.Read(ref c[0]), misses = Interlocked.Read(ref c[1]);
+        return (lookups - misses, misses);
+    }
+
+    internal void Count(string key, bool miss) => Interlocked.Increment(ref _counts.GetOrAdd(key, _ => new long[2])[miss ? 1 : 0]);
+}
+
+/// <summary>Counts calls into <see cref="CacheCounters"/>: outside the cache as lookups, inside it as misses.</summary>
+public sealed class CacheCountingChatClient(IChatClient inner, CacheCounters counters, string key, bool inside) : DelegatingChatClient(inner)
+{
+    public override Task<ChatResponse> GetResponseAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        counters.Count(key, inside);
+        return base.GetResponseAsync(messages, options, cancellationToken);
+    }
+
+    public override IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+        IEnumerable<ChatMessage> messages, ChatOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        counters.Count(key, inside);
+        return base.GetStreamingResponseAsync(messages, options, cancellationToken);
+    }
+}

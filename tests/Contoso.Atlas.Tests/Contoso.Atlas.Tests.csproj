@@ -47,6 +47,7 @@
     <Compile Include="..\..\chapters\Chapter16-DRIFT-Search\DriftLab.cs" Link="Labs\Chapter16\DriftLab.cs" />
     <Compile Include="..\..\chapters\Shared\LabAsk.cs;..\..\chapters\Shared\LabStorage.cs;..\..\chapters\Shared\LabIndexing.cs" Link="Labs\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter17-Hybrid-Retrieval-and-Routing\RouteLab.cs" Link="Labs\Chapter17\RouteLab.cs" />
+    <Compile Include="..\..\chapters\Chapter18-Evaluation\EvalLab.cs;..\..\chapters\Shared\LabStore.Evaluation.cs" Link="Labs\Chapter18\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

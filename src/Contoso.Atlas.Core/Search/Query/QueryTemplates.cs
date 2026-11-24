@@ -9,7 +9,10 @@ using Neo4j.Driver;
 
 namespace Contoso.Atlas.Core.Search.Query;
 
-/// <summary>Example 17.1's shape: a template id and its parameter values, as the model returns them.</summary>
+/// <summary>
+/// Example 17.1's shape: a template id and its parameter values. The model returns a <see cref="TemplateSelectionDraft"/>
+/// (parameters as a list of name and value), which <see cref="TemplateSelector"/> turns into this record.
+/// </summary>
 public sealed record TemplateSelection(string Template, Dictionary<string, string> Parameters);
 
 /// <summary>One fixed, parameterized read query. The row limit is appended in code, never by the model.</summary>

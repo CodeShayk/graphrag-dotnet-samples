@@ -51,6 +51,7 @@ public static partial class LlmServiceCollectionExtensions
         services.AddSingleton(sp => new FileDistributedCache(
             sp.GetRequiredService<IOptions<IndexingOptions>>().Value.CachePath));   // Atlas:Indexing:CachePath
         services.TryAddSingleton<UsageCounter>();                               // token sums for the run record
+        services.TryAddSingleton<CacheCounters>();                              // Chapter 18: cache hits and misses per key
 
         foreach (var (key, modelKey) in ModelKeys)
         {
@@ -66,9 +67,13 @@ public static partial class LlmServiceCollectionExtensions
                 .ValidateOnStart();
 
             services.AddKeyedChatClient(key, sp => CreateInnerClient(sp, key))  // Listing 4.8
-                .Use((inner, sp) => new ConfigureOptionsChatClient(inner,
-                    o => OllamaChatDefaults.Apply(o, Settings(sp, key))))
+                .Use((inner, sp) => new ConfigureOptionsChatClient(inner, o =>
+                {
+                    if (key == "answering") AnswerSampling.ApplyTo(o);          // Chapter 18: the ask request's seed and temperature
+                    OllamaChatDefaults.Apply(o, Settings(sp, key));
+                }))
                 .UseLogging()
+                .Use((inner, sp) => new CacheCountingChatClient(inner, sp.GetRequiredService<CacheCounters>(), key, inside: false))   // Chapter 18
                 // Listing 4.7; Chapter 13 picks the store by client key and adds the chunker version to the key
                 .Use((inner, sp) => new DistributedCachingChatClient(inner, key == "extraction"
                         ? sp.GetRequiredService<FileDistributedCache>()
@@ -77,6 +82,7 @@ public static partial class LlmServiceCollectionExtensions
                         CacheKeyAdditionalValues =
                             [Settings(sp, key).Digest, "atlas-cache@v1", StructureAwareChunker.Version],
                     })
+                .Use((inner, sp) => new CacheCountingChatClient(inner, sp.GetRequiredService<CacheCounters>(), key, inside: true))
                 .Use((inner, sp) => new UsageCountingChatClient(inner, sp.GetRequiredService<UsageCounter>()))   // inside the cache: hits add nothing
                 .UseOpenTelemetry(sourceName: TelemetrySourceName)
                 .Use((inner, sp) => new TimeoutChatClient(inner, Settings(sp, key).Timeout));

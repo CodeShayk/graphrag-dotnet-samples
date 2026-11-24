@@ -48,7 +48,8 @@ GraphRagInAction.sln
 corpus/atlas-corpus-v1.0/    the sample corpus (52 documents; see corpus/README.md)
 corpus/atlas-corpus-v1.1/    Chapter 13's delta: 6 added, 3 changed, WIKI-0311 deleted
 prompts/                     versioned prompt files, e.g. baseline-answer@v1.txt
-modelfiles/                  Ollama Modelfiles for the derived models (Chapter 3)
+modelfiles/                  Ollama Modelfiles for the derived models (Chapter 3; the judge from Chapter 18)
+eval/                        Chapter 18's question set and judge labels; eval/runs/ (git-ignored) holds evaluation runs
 src/
   Contoso.Atlas.Core/          options, baseline, LLM clients, and later parsing, chunking, extraction, storage, search
   Contoso.Atlas.Indexer/       indexing host (pipeline from Chapter 13)
@@ -88,3 +89,4 @@ apart from its `.gitkeep`.
 | 15 Global Search | `chapters/Chapter15-Global-Search` | `plan --levels`, `ask --question q2 --level N [--dynamic] [--no-cache]`, `classify --type postmortem`, `counts --year 2025 --scope eng-all` | Chapter 13's communities and reports; Ollama with `atlas-qwen3-16k` for `ask`, `atlas-qwen3-8k` for `classify`; Neo4j or PostgreSQL |
 | 16 DRIFT Search | `chapters/Chapter16-DRIFT-Search` | `ask --question q7 --depth N` (with `Atlas__Llm__answering__Seed`) | Chapter 13's index with report vectors; Ollama with `atlas-qwen3-16k` and `nomic-embed-text`; Neo4j or PostgreSQL |
 | 17 Hybrid Retrieval, Routing and Answer Quality | `chapters/Chapter17-Hybrid-Retrieval-and-Routing` | `fulltext --ensure`, `route --all`, `keyword --query <text>`, `ask --question <text>`, `query --question <text>` | Chapter 13's index; Neo4j or PostgreSQL; Ollama with `atlas-qwen3-16k` and `nomic-embed-text` for `route` (classifier), `ask` and `query`; `query` on PostgreSQL needs the `atlas_query` role |
+| 18 Evaluating GraphRAG Against the Baseline | `chapters/Chapter18-Evaluation` | `answer --questions eval/questions@v1.json --configs "vector,local,global,routed" --seeds "42,7,11" [--run eval-rN]`, `judge --run eval-rN`, `report --run eval-rN` | Chapter 13's index; Neo4j or PostgreSQL; Ollama with `atlas-qwen3-16k` and `nomic-embed-text` for `answer`, `atlas-judge-16k` (`gemma3:12b`) for `judge` |

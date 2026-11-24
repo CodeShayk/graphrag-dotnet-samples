@@ -46,7 +46,7 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
     public const int LoadedContext = 16384;   // atlas-qwen3-16k
 
     /// <summary>Chapter 17: true when the hybrid legs (AddAtlasHybridSearch) fill the text-unit pool.</summary>
-    public bool UsesHybrid => hybrid is not null;
+    public bool UsesHybrid => hybrid is { Enabled: true };
 
     public LocalPrompt Prompt => prompt;
 
@@ -95,7 +95,7 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
         IReadOnlySet<string> accessScope, CancellationToken ct)
     {
         var candidates = await GatherAsync(seedResult, vector, accessScope, ct);
-        if (hybrid is null) return candidates;
+        if (hybrid is null || !hybrid.Enabled) return candidates;              // Atlas:Search:Hybrid:Enabled
         var (units, trace) = await hybrid.FuseAsync(question, candidates.Units, vector, accessScope, ct);
         return candidates with { Units = units, Fusion = trace };
     }

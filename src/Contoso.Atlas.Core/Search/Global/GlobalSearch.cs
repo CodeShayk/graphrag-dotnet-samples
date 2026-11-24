@@ -55,7 +55,7 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
         IReadOnlyList<StoredReport> selected = dynamic ? await selector.SelectAsync(question, tree, ct) : tree.Cover(o.Level);
         var rendered = selected.Select(r => prompts.Measure(r.Report)).ToList();
         int budget = MapPlanner.BatchBudget(o, MapStep.LoadedContext, ratio, prompts.MapFixedTokens(question));
-        var plan = MapPlanner.Plan(rendered, budget, o.ShuffleSeed);
+        var plan = MapPlanner.Plan(rendered, budget, AnswerSampling.Current?.Seed is { } seed ? (int)seed : o.ShuffleSeed);   // Chapter 18: the request seed
 
         var results = new List<(int Order, MapBatchResult Result)>();
         int split = 0;

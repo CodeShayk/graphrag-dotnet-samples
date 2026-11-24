@@ -28,3 +28,6 @@ index/
 **/index/outputs/
 **/index/runs/
 scratch/
+
+# Chapter 18: evaluation runs hold answers that may quote restricted documents (same controls as the cache).
+eval/runs/

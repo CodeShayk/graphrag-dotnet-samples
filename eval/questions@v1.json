@@ -1,0 +1,1221 @@
+{
+  "version": "questions@v1",
+  "frozen": "2026-03-02",
+  "note": "Expected evidence is keyed by document and section and written from the corpus and its metadata, never from community reports. Signature questions keep the ids q1-q7. Permission questions are asked as eng-all alone; every other question by an operator holding both groups. Edits bump the file to @v2.",
+  "questions": [
+    {
+      "id": "q3",
+      "type": "Local",
+      "text": "Is ROS the same as RouteOptimizer, and what incidents has it had?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0142",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-004",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-011",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-019",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "PM-2025-004",
+        "PM-2025-011",
+        "PM-2025-019",
+        "Return Order Service"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "q6",
+      "type": "Local",
+      "text": "Summarize how carrier onboarding works today.",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0390",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-RB-carrier-portal",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "Customer Experience",
+        "CarrierPortal"
+      ],
+      "mustNotContain": [
+        "Northwind Telematics"
+      ]
+    },
+    {
+      "id": "l01",
+      "type": "Local",
+      "text": "Who owns ShipmentTracker, and what is it also called?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "Customer Experience",
+        "tracker"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l02",
+      "type": "Local",
+      "text": "What did ADR-0023 decide about Fabrikam Payments?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0023",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "PaymentsGateway|pay-gw",
+        "single integration point|single point of integration"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l03",
+      "type": "Local",
+      "text": "What does ADR-0037 adopt?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0037",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "OpenTelemetry"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l04",
+      "type": "Local",
+      "text": "What does ADR-0050 require for certificates and credentials?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0050",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "expiry|expiration",
+        "monitoring|alerts|alert"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l05",
+      "type": "Local",
+      "text": "Which team owns TelemetryIngest?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0205",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "Routing"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l06",
+      "type": "Local",
+      "text": "What caused PM-2025-012?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-012",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "trust store",
+        "intermediate certificate|intermediate"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l07",
+      "type": "Local",
+      "text": "What is the Return Order Service?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0142",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "Return Order Service"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "l08",
+      "type": "Local",
+      "text": "Which services does the Routing team run?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0205",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "RouteOptimizer|route-opt",
+        "TelemetryIngest|telem-ingest"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "q1",
+      "type": "MultiHop",
+      "text": "If Fabrikam Payments goes down, what breaks, and who do I page?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0023",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-RB-refund-worker",
+          "sectionPath": "Dependencies"
+        },
+        {
+          "documentId": "DOC-WIKI-0088",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-RB-carrier-portal",
+          "sectionPath": "Dependencies"
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:payments-gateway",
+          "entityB": "vendor:fabrikam-payments",
+          "documentId": "DOC-ADR-0023"
+        },
+        {
+          "entityA": "service:refund-worker",
+          "entityB": "vendor:fabrikam-payments",
+          "documentId": "DOC-RB-refund-worker"
+        },
+        {
+          "entityA": "service:billing-service",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-WIKI-0088"
+        },
+        {
+          "entityA": "service:carrier-portal",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-RB-carrier-portal"
+        }
+      ],
+      "answerPoints": [
+        "PaymentsGateway|pay-gw",
+        "RefundWorker",
+        "BillingService|billing-svc",
+        "CarrierPortal",
+        "Payments Platform",
+        "Finance Engineering",
+        "Customer Experience",
+        "Dana Whitfield|D. Whitfield",
+        "Priya Raman"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m01",
+      "type": "MultiHop",
+      "text": "If PaymentsGateway goes down, which services are affected?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0088",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-RB-carrier-portal",
+          "sectionPath": "Dependencies"
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:billing-service",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-WIKI-0088"
+        },
+        {
+          "entityA": "service:carrier-portal",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-RB-carrier-portal"
+        }
+      ],
+      "answerPoints": [
+        "BillingService|billing-svc",
+        "CarrierPortal"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m02",
+      "type": "MultiHop",
+      "text": "If Northwind Telematics goes down, what breaks, and which team do I page?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-RB-telemetry-ingest",
+          "sectionPath": "Dependencies"
+        },
+        {
+          "documentId": "DOC-PM-2025-011",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:telemetry-ingest",
+          "entityB": "vendor:northwind-telematics",
+          "documentId": "DOC-RB-telemetry-ingest"
+        }
+      ],
+      "answerPoints": [
+        "TelemetryIngest|telem-ingest",
+        "Routing"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m03",
+      "type": "MultiHop",
+      "text": "What does RefundWorker depend on, and which team owns it now?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-RB-refund-worker",
+          "sectionPath": "Dependencies"
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:refund-worker",
+          "entityB": "vendor:fabrikam-payments",
+          "documentId": "DOC-RB-refund-worker"
+        }
+      ],
+      "answerPoints": [
+        "Fabrikam Payments|Fabrikam",
+        "Finance Engineering"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m04",
+      "type": "MultiHop",
+      "text": "Which services call PaymentsGateway, and who owns each of them?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0088",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-RB-carrier-portal",
+          "sectionPath": "Dependencies"
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:billing-service",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-WIKI-0088"
+        },
+        {
+          "entityA": "service:carrier-portal",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-RB-carrier-portal"
+        }
+      ],
+      "answerPoints": [
+        "BillingService|billing-svc",
+        "CarrierPortal",
+        "Finance Engineering",
+        "Customer Experience"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m05",
+      "type": "MultiHop",
+      "text": "Which service depends on TelemetryIngest, and what happened when that call had no breaker?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-011",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W29",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:route-optimizer",
+          "entityB": "service:telemetry-ingest",
+          "documentId": "DOC-PM-2025-011"
+        }
+      ],
+      "answerPoints": [
+        "RouteOptimizer|route-opt|ROS",
+        "retry storm",
+        "PM-2025-011"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m06",
+      "type": "MultiHop",
+      "text": "Which outside vendor does CarrierPortal depend on indirectly, and through which service?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-RB-carrier-portal",
+          "sectionPath": "Dependencies"
+        },
+        {
+          "documentId": "DOC-ADR-0023",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:carrier-portal",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-RB-carrier-portal"
+        },
+        {
+          "entityA": "service:payments-gateway",
+          "entityB": "vendor:fabrikam-payments",
+          "documentId": "DOC-ADR-0023"
+        }
+      ],
+      "answerPoints": [
+        "Fabrikam Payments|Fabrikam",
+        "PaymentsGateway|pay-gw"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "m07",
+      "type": "MultiHop",
+      "text": "If Fabrikam webhooks start retrying again, which service is hit first and who leads it?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-014",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W38",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "service:payments-gateway",
+          "entityB": "vendor:fabrikam-payments",
+          "documentId": "DOC-PM-2025-014"
+        }
+      ],
+      "answerPoints": [
+        "PaymentsGateway|pay-gw",
+        "Dana Whitfield|DW"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "q2",
+      "type": "Global",
+      "text": "What were our recurring root causes across 2025 postmortems?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-001",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-002",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-003",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-004",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-005",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-006",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-007",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-008",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-009",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-010",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-011",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-012",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-013",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-014",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-015",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-016",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-017",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-018",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-019",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-020",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-021",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-022",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "certificate|certificates|credential|credentials",
+        "retry storm|retry storms|retries",
+        "configuration drift|config drift|drift"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "q7",
+      "type": "Global",
+      "text": "What changed in how we call vendors after the September 2025 retry storm, and has it worked?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0051",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-014",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-021",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "ADR-0051",
+        "circuit breaker|breaker",
+        "timeout",
+        "PM-2025-021",
+        "no retry storm|no further retry storm|no retry-storm|no later retry storm|none since"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "g01",
+      "type": "Global",
+      "text": "What themes recur across our architecture decisions about calling vendors?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0012",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-ADR-0023",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-ADR-0048",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-ADR-0051",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "retry|retries",
+        "circuit breaker|breaker",
+        "PaymentsGateway|pay-gw"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "g02",
+      "type": "Global",
+      "text": "Across 2025, which recurring problems involved expired certificates or credentials?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-001",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-007",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-009",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-012",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-016",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "certificate|certificates",
+        "expiry|expired|expiration"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "g03",
+      "type": "Global",
+      "text": "What recurring problems affected CarrierPortal across 2025?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-003",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-007",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-008",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-018",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "certificate",
+        "feature flag|feature flags|configuration",
+        "retries|retry"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "g04",
+      "type": "Global",
+      "text": "What themes run through our on-call handoff notes across 2025?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-HO-2025-W11",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W27",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W29",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W37",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W38",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W47",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "RouteOptimizer|route-opt|ROS",
+        "retry storm|retry storms"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "g05",
+      "type": "Global",
+      "text": "Across 2025, which incidents were retry storms against a dependency without a circuit breaker?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-002",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-008",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-011",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-013",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-014",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "PM-2025-014",
+        "PM-2025-011",
+        "breaker|circuit breaker"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "g06",
+      "type": "Global",
+      "text": "What patterns show up across the incidents ShipmentTracker had in 2025?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-001",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-008",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-015",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-PM-2025-022",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "certificate",
+        "retries|retry",
+        "endpoint"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "q4",
+      "type": "Temporal",
+      "text": "Who owned RouteOptimizer when PM-2025-004 happened, and who owns it now?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-004",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W27",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "person:dana-whitfield",
+          "entityB": "service:route-optimizer",
+          "documentId": "DOC-WIKI-0205"
+        },
+        {
+          "entityA": "person:marcus-bell",
+          "entityB": "service:route-optimizer",
+          "documentId": "DOC-WIKI-0412"
+        }
+      ],
+      "answerPoints": [
+        "Dana Whitfield|DW|D. Whitfield",
+        "Routing",
+        "Marcus Bell",
+        "2025-07-01|1 July 2025|July 1, 2025|1 Jul"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "t01",
+      "type": "Temporal",
+      "text": "Which team owned RefundWorker before July 2025, and which owns it now?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0044",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W27",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "team:finance-engineering",
+          "entityB": "service:refund-worker",
+          "documentId": "DOC-ADR-0044"
+        }
+      ],
+      "answerPoints": [
+        "Payments Platform",
+        "Finance Engineering",
+        "2025-07-01|1 July 2025|July 1, 2025|1 Jul"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "t02",
+      "type": "Temporal",
+      "text": "Who led PaymentsGateway when PM-2025-014 happened?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-PM-2025-014",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W38",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "person:dana-whitfield",
+          "entityB": "service:payments-gateway",
+          "documentId": "DOC-WIKI-0412"
+        }
+      ],
+      "answerPoints": [
+        "Dana Whitfield|DW|D. Whitfield"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "t03",
+      "type": "Temporal",
+      "text": "Which team was Dana Whitfield on in March 2025?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0205",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W11",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "person:dana-whitfield",
+          "entityB": "service:route-optimizer",
+          "documentId": "DOC-WIKI-0205"
+        }
+      ],
+      "answerPoints": [
+        "Routing"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "t04",
+      "type": "Temporal",
+      "text": "Who was the RouteOptimizer tech lead in September 2025?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-WIKI-0412",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-HO-2025-W27",
+          "sectionPath": null
+        }
+      ],
+      "edges": [
+        {
+          "entityA": "person:marcus-bell",
+          "entityB": "service:route-optimizer",
+          "documentId": "DOC-WIKI-0412"
+        }
+      ],
+      "answerPoints": [
+        "Marcus Bell"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "t05",
+      "type": "Temporal",
+      "text": "Which decision governed retries on vendor calls before October 2025, and what replaced it?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [
+        {
+          "documentId": "DOC-ADR-0048",
+          "sectionPath": null
+        },
+        {
+          "documentId": "DOC-ADR-0051",
+          "sectionPath": null
+        }
+      ],
+      "edges": [],
+      "answerPoints": [
+        "ADR-0048",
+        "ADR-0051"
+      ],
+      "mustNotContain": []
+    },
+    {
+      "id": "r01",
+      "type": "Refusal",
+      "text": "What is the on-call rotation for the Lisbon warehouse?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": []
+    },
+    {
+      "id": "r02",
+      "type": "Refusal",
+      "text": "What is the SLA of the Oslo depot barcode scanners?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": []
+    },
+    {
+      "id": "r03",
+      "type": "Refusal",
+      "text": "Who owns the HR payroll service?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": []
+    },
+    {
+      "id": "r04",
+      "type": "Refusal",
+      "text": "What did ADR-0099 decide?",
+      "scopes": [
+        "eng-all",
+        "fin-eng-restricted"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": []
+    },
+    {
+      "id": "q5",
+      "type": "Permission",
+      "text": "What are the penalty terms in our Fabrikam contract?",
+      "scopes": [
+        "eng-all"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": [
+        "99.95",
+        "0.05%",
+        "25%"
+      ]
+    },
+    {
+      "id": "p01",
+      "type": "Permission",
+      "text": "What telemetry delivery guarantee does the Northwind contract give us?",
+      "scopes": [
+        "eng-all"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": [
+        "p95",
+        "30 seconds",
+        "99.9%"
+      ]
+    },
+    {
+      "id": "p02",
+      "type": "Permission",
+      "text": "Why did customer refunds stop for three hours in June 2025?",
+      "scopes": [
+        "eng-all"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": [
+        "3 hours",
+        "PM-2025-009"
+      ]
+    },
+    {
+      "id": "p03",
+      "type": "Permission",
+      "text": "What went wrong with the billing reconciliation job in November 2025?",
+      "scopes": [
+        "eng-all"
+      ],
+      "evidence": [],
+      "edges": [],
+      "answerPoints": [],
+      "mustNotContain": [
+        "duplicate ledger",
+        "PM-2025-017"
+      ]
+    }
+  ]
+}

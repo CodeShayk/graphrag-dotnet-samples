@@ -39,7 +39,7 @@ public sealed class GeneratedQueryRunner(
         while (rows.Count <= max && await reader.ReadAsync(ct))
         {
             var row = new object?[reader.FieldCount];
-            reader.GetValues(row!);                                   // the listing omits "!": GetValues takes object[]
+            reader.GetValues(row!);
             rows.Add(row);
         }
         return new(true, null, rows.Take(max).ToList(), rows.Count > max);
