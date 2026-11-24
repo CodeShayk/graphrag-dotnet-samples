@@ -55,6 +55,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Contoso.Atlas.Labs.Chapter1
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Contoso.Atlas.Labs.Chapter15", "chapters\Chapter15-Global-Search\Contoso.Atlas.Labs.Chapter15.csproj", "{7E831AE1-A7FC-46AF-BA23-808E13F249B5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Contoso.Atlas.Labs.Chapter16", "chapters\Chapter16-DRIFT-Search\Contoso.Atlas.Labs.Chapter16.csproj", "{A2793315-D1F6-4D2F-AEA5-29607344AC0D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -329,6 +331,18 @@ Global
 		{7E831AE1-A7FC-46AF-BA23-808E13F249B5}.Release|x64.Build.0 = Release|Any CPU
 		{7E831AE1-A7FC-46AF-BA23-808E13F249B5}.Release|x86.ActiveCfg = Release|Any CPU
 		{7E831AE1-A7FC-46AF-BA23-808E13F249B5}.Release|x86.Build.0 = Release|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Debug|x64.Build.0 = Debug|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Debug|x86.Build.0 = Debug|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Release|x64.ActiveCfg = Release|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Release|x64.Build.0 = Release|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Release|x86.ActiveCfg = Release|Any CPU
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -356,5 +370,6 @@ Global
 		{D473E3BE-3824-483E-A382-448CDF9BB79C} = {50E1F33F-37D1-C274-79FF-FA7A83749F03}
 		{1BBCF187-084E-43AF-B6A2-16B365A643B7} = {50E1F33F-37D1-C274-79FF-FA7A83749F03}
 		{7E831AE1-A7FC-46AF-BA23-808E13F249B5} = {50E1F33F-37D1-C274-79FF-FA7A83749F03}
+		{A2793315-D1F6-4D2F-AEA5-29607344AC0D} = {50E1F33F-37D1-C274-79FF-FA7A83749F03}
 	EndGlobalSection
 EndGlobal
