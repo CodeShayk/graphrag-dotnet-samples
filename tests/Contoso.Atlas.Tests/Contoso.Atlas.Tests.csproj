@@ -34,6 +34,7 @@
     <Compile Include="..\..\chapters\Shared\LabCorpus.cs;..\..\chapters\Shared\LabUnits.cs;..\..\chapters\Shared\LabPaths.cs;..\..\chapters\Shared\LabArgs.cs;..\..\chapters\Shared\OllamaServer.cs;..\..\chapters\Shared\ExtractionCapture.cs" Link="Labs\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter06-Chunking-into-Text-Units\ChunkLab.cs;..\..\chapters\Chapter06-Chunking-into-Text-Units\MismatchLab.cs;..\..\chapters\Chapter06-Chunking-into-Text-Units\MismatchCommand.cs" Link="Labs\Chapter06\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter07-Extracting-Entities\ExtractionLab.cs;..\..\chapters\Chapter07-Extracting-Entities\ExtractionScorer.cs" Link="Labs\Chapter07\%(Filename)%(Extension)" />
+    <Compile Include="..\..\chapters\Chapter08-Entity-Resolution\ResolutionLab.cs" Link="Labs\Chapter08\ResolutionLab.cs" />
   </ItemGroup>
 
   <ItemGroup>

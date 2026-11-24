@@ -28,6 +28,7 @@ public sealed record InventoryReport(
 public static partial class CorpusInventory
 {
     public const string AclManifest = "acl.json";
+    public const string AliasFile = "aliases.json";       // Chapter 8's curated alias table
     public const string MissingAcl = "(missing from acl.json)";
 
     private static readonly (string Prefix, string Type)[] Types =
@@ -54,7 +55,7 @@ public static partial class CorpusInventory
         foreach (var file in Directory.EnumerateFiles(corpusDirectory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var relative = Path.GetRelativePath(corpusDirectory, file).Replace('\\', '/');
-            if (relative == AclManifest) continue;
+            if (relative is AclManifest or AliasFile) continue;            // manifests, not documents
 
             var id = Path.GetFileNameWithoutExtension(file);
             var type = Types.FirstOrDefault(t => id.StartsWith(t.Prefix, StringComparison.Ordinal)).Type;

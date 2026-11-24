@@ -23,6 +23,10 @@ data: don't copy them into prompts, logs or issues outside this repository.
 - **File name = corpus id.** `ADR-0051.md`, `RB-refund-worker.docx`, `WIKI-0457.html`. Atlas's document id is `DOC-` plus the corpus id.
 - **`acl.json`** sits at the corpus root and maps every corpus id to `eng-all` or `fin-eng-restricted`.
   Five documents are restricted: CTR-FABRIKAM-2024, CTR-NORTHWIND-2025, PM-2025-009, PM-2025-013, PM-2025-017.
+- **`aliases.json`** (Chapter 8) is the curated alias table: each row names an alias, its type, the canonical name,
+  optional `onlyInDocuments` / `exceptInDocuments` scopes, and evidence (a document id and a verbatim quote). The two
+  ROS rows are scoped so that ROS means RouteOptimizer everywhere except WIKI-0142, where it means the Return Order
+  Service. Like `acl.json`, it describes the corpus and is not a document.
 - **Postmortems (Markdown)** have no front matter. They open with `# <id>: <title>`, then a paragraph
   `Incident date: YYYY-MM-DD. Severity: SevN. Services affected: <services>.` followed by
   `Owner at the time: <team> (tech lead: <name>). Author: <name>.`, then the sections Summary, Timeline, Impact,

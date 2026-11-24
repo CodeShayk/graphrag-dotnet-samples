@@ -76,3 +76,4 @@ apart from its `.gitkeep`.
 | 5 Parsing and Normalizing the Corpus | `chapters/Chapter05-Parsing-and-Normalizing` | `parse --corpus <folder> --report` | — |
 | 6 Chunking into Text Units | `chapters/Chapter06-Chunking-into-Text-Units` | `chunk --corpus <folder> --size N --overlap N`, `mismatch --sample N --seed N` | Ollama with `atlas-qwen3-8k` for `mismatch` |
 | 7 Extracting Entities and Relationships with an LLM | `chapters/Chapter07-Extracting-Entities` | `extract --sample N --gleanings 0\|1`, `extract --corpus <folder> --gleanings 1`, `score --labels <folder>`, `flags --corpus <folder>` | Ollama with `atlas-qwen3-8k` for `extract` |
+| 8 Entity Resolution and Graph Construction | `chapters/Chapter08-Entity-Resolution` | `resolve --report`, `merge-log --entity <id>`, `show --entity <id>` | Chapter 7's full run; Ollama with `atlas-qwen3-8k` and `nomic-embed-text` for `resolve` |
