@@ -35,6 +35,10 @@ public sealed record IndexRunRecord
 
     /// <summary>Chapter 19: set by the cancel endpoint in another process; the worker polls it every Atlas:Serving:PollInterval and cancels the run's token.</summary>
     public bool CancelRequested { get; set; }
+
+    /// <summary>Chapter 20: the units this run quarantined (ids and documents), and whether someone reviewed the list.</summary>
+    public List<QuarantineEntry> Quarantined { get; set; } = [];
+    public bool QuarantineReviewed { get; set; } = true;
 }
 
 /// <summary>The body of POST /api/index/runs: a new run over a corpus folder, a resume or replay of a run, or an update.</summary>

@@ -21,7 +21,8 @@ public sealed partial class PostgresGraphStore
           JOIN relationships r ON r.source_id = f.from_id OR r.target_id = f.from_id
         )
         SELECT e.from_id, e.source_id, e.target_id, e.kind, e.description, e.weight,
-               e.text_unit_ids, e.valid_from, e.valid_to, o.id AS other_id, o.degree AS other_degree
+               e.text_unit_ids, e.valid_from, e.valid_to, o.id AS other_id, o.degree AS other_degree,
+               e.acl_groups, e.scoped_description, e.scoped_weight
         FROM edges e JOIN entities o ON o.id = e.other_id
         WHERE e.rn <= @fetch_per_entity OR (e.from_id LIKE 'service:%' AND e.kind = ANY(@pinned_kinds));
         """;
@@ -41,7 +42,12 @@ public sealed partial class PostgresGraphStore
                 reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4), reader.GetDouble(5),
                 reader.GetFieldValue<string[]>(6),
                 reader.IsDBNull(7) ? null : reader.GetFieldValue<DateOnly>(7),
-                reader.IsDBNull(8) ? null : reader.GetFieldValue<DateOnly>(8))));
+                reader.IsDBNull(8) ? null : reader.GetFieldValue<DateOnly>(8))
+            {
+                AclGroups = reader.GetFieldValue<string[]>(11),                   // Chapter 20
+                ScopedDescription = reader.IsDBNull(12) ? null : reader.GetString(12),
+                ScopedWeight = reader.IsDBNull(13) ? null : reader.GetDouble(13),
+            }));
         return edges;
     }
 
@@ -68,7 +74,7 @@ public sealed partial class PostgresGraphStore
     // Only reports a stored community holds, the same rule as Neo4j's HAS_REPORT edge.
     public const string ReportsSql = """
         SELECT r.community_id, r.level, r.title, r.summary, r.impact, r.impact_explanation, r.findings::text,
-               r.source_document_ids, r.acl_groups, r.flags, r.membership_hash, r.prompt_version
+               r.source_document_ids, r.acl_groups, r.flags, r.membership_hash, r.prompt_version, r.scoped_variant::text
         FROM community_reports r JOIN communities c ON c.id = r.community_id;
         """;
 
@@ -113,7 +119,8 @@ public sealed partial class PostgresGraphStore
                 reports.Add(new CommunityReport(reader.GetString(0), reader.GetInt32(1), reader.GetString(2), reader.GetString(3),
                     reader.GetDouble(4), reader.GetString(5), FindingsJson.Deserialize(reader.GetString(6)),
                     reader.GetFieldValue<string[]>(7), reader.GetFieldValue<string[]>(8), reader.GetFieldValue<string[]>(9),
-                    reader.GetString(10), reader.GetString(11)));
+                    reader.GetString(10), reader.GetString(11))
+                    { ScopedVariant = FindingsJson.DeserializeVariant(reader.IsDBNull(12) ? null : reader.GetString(12)) });   // Chapter 20
         return new CommunityReportSet([.. communities.OrderBy(c => c.Id, CommunityIds.NaturalOrder)],
             [.. reports.OrderBy(r => r.CommunityId, CommunityIds.NaturalOrder)]);
     }

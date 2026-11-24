@@ -51,6 +51,11 @@ public static class IndexingServiceCollectionExtensions
         services.AddSingleton<StageRunner>();
         services.AddSingleton<ErasureCascade>();
         services.AddSingleton<IncrementalUpdate>();
+        services.AddSingleton<QuarantineList>();                  // Chapter 20
+        services.AddSingleton<ErasureLog>();
+        services.AddSingleton<CacheErasure>();
+        services.AddSingleton<IndexStages>();
+        services.AddSingleton<QuarantineStep>();
         services.AddSingleton<IndexPipeline>();
         services.AddHostedService<IndexWorker>();
         return services;

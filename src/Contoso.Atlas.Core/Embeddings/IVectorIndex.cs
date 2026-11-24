@@ -6,6 +6,12 @@ public enum VectorTarget
     Entities,
     TextUnits,
     CommunityReports,   // Chapter 12
+
+    /// <summary>
+    /// Chapter 20: the second embedding of a mixed entity's scoped description, in its own vector index, because one
+    /// vector can't stand for two texts. It lives on the same Entity node or row, under scoped property names.
+    /// </summary>
+    ScopedEntities,
 }
 
 /// <summary>One vector to store on an existing node or row, with the space and input hash that produced it.</summary>
@@ -53,7 +59,7 @@ public static class VectorTargets
 {
     public static string Neo4jLabel(VectorTarget target) => target switch
     {
-        VectorTarget.Entities => "Entity",
+        VectorTarget.Entities or VectorTarget.ScopedEntities => "Entity",
         VectorTarget.TextUnits => "TextUnit",
         VectorTarget.CommunityReports => "CommunityReport",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Not a vector target."),
@@ -62,6 +68,7 @@ public static class VectorTargets
     public static string Neo4jIndex(VectorTarget target) => target switch
     {
         VectorTarget.Entities => "entity_embedding",
+        VectorTarget.ScopedEntities => "entity_scoped_embedding",
         VectorTarget.TextUnits => "text_unit_embedding",
         VectorTarget.CommunityReports => "community_report_embedding",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Not a vector target."),
@@ -69,7 +76,7 @@ public static class VectorTargets
 
     public static string Table(VectorTarget target) => target switch
     {
-        VectorTarget.Entities => "entities",
+        VectorTarget.Entities or VectorTarget.ScopedEntities => "entities",
         VectorTarget.TextUnits => "text_units",
         VectorTarget.CommunityReports => "community_reports",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Not a vector target."),
@@ -77,6 +84,14 @@ public static class VectorTargets
 
     /// <summary>The key column of the target's table: community_reports is keyed by community_id.</summary>
     public static string KeyColumn(VectorTarget target) => target == VectorTarget.CommunityReports ? "community_id" : "id";
+
+    /// <summary>Chapter 20: the Neo4j property for a target's vector, space or input hash ("embedding" → "scopedEmbedding").</summary>
+    public static string Neo4jProperty(VectorTarget target, string name) =>
+        target == VectorTarget.ScopedEntities ? "scoped" + char.ToUpperInvariant(name[0]) + name[1..] : name;
+
+    /// <summary>Chapter 20: the PostgreSQL column for a target's vector, space or input hash ("embedding" → "scoped_embedding").</summary>
+    public static string Column(VectorTarget target, string name) =>
+        target == VectorTarget.ScopedEntities ? "scoped_" + name : name;
 }
 
 /// <summary>Converts each backend's score to cosine similarity.</summary>

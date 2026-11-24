@@ -26,7 +26,7 @@ public static class ResolvedGraphMapping
         var entities = graph.Entities
             .OrderBy(e => e.Id, StringComparer.Ordinal)
             .Select(e => new GraphEntity(e.Id, e.Name, e.Type, e.Description, e.Degree,
-                [.. e.AclGroups.Distinct().Order(StringComparer.Ordinal)], Flags(e, unitFlags)))
+                [.. e.AclGroups.Distinct().Order(StringComparer.Ordinal)], Flags(e, unitFlags)) { ScopedDescription = e.ScopedDescription })
             .ToList();
 
         var relationships = graph.Relationships
@@ -50,7 +50,12 @@ public static class ResolvedGraphMapping
 
     public static GraphRelationship ToStorage(Resolved.GraphRelationship r) =>
         new(r.SourceId, r.TargetId, r.Kind, r.Description, r.Weight,
-            [.. r.TextUnitIds.Distinct().Order(StringComparer.Ordinal)], r.ValidFrom, r.ValidTo);
+            [.. r.TextUnitIds.Distinct().Order(StringComparer.Ordinal)], r.ValidFrom, r.ValidTo)
+        {
+            AclGroups = [.. r.AclGroups.Distinct().Order(StringComparer.Ordinal)],   // Chapter 20: stored in both backends
+            ScopedDescription = r.ScopedDescription,
+            ScopedWeight = r.ScopedWeight,
+        };
 
     private static IReadOnlyList<string> Flags(Resolved.GraphEntity e, IReadOnlyDictionary<string, IReadOnlyList<string>> unitFlags)
     {

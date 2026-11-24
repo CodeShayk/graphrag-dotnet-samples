@@ -16,11 +16,13 @@ using Microsoft.Extensions.Options;
 namespace Contoso.Atlas.Core.Search.Drift;
 
 /// <summary>Loads stored reports in the order of the vector hits that named them (wraps GetCommunityReportsAsync).</summary>
-public sealed class DriftReportLoader(IGraphStore store)
+public sealed class DriftReportLoader(IGraphStore store, Security.DerivedVisibilityFilter? visibility = null)
 {
     public async Task<IReadOnlyList<CommunityReport>> LoadInOrderAsync(IReadOnlyList<VectorHit> hits, CancellationToken ct)
     {
-        var reports = (await store.GetCommunityReportsAsync(ct)).Reports.ToDictionary(r => r.CommunityId, StringComparer.Ordinal);
+        var set = await store.GetCommunityReportsAsync(ct);
+        if (visibility is not null && AccessScope.Current is { } caller) set = visibility.Apply(set, caller.Groups);   // Chapter 20
+        var reports = set.Reports.ToDictionary(r => r.CommunityId, StringComparer.Ordinal);
         return [.. hits.Where(h => reports.ContainsKey(h.Id)).Select(h => reports[h.Id])];
     }
 }

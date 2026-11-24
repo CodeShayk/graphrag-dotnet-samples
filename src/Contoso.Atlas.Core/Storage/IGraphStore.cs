@@ -8,14 +8,28 @@ namespace Contoso.Atlas.Core.Storage;
 
 public sealed record GraphEntity(
     string Id, string Name, string Type, string Description, int Degree,
-    IReadOnlyList<string> AclGroups, IReadOnlyList<string> Flags);
+    IReadOnlyList<string> AclGroups, IReadOnlyList<string> Flags)
+{
+    /// <summary>Chapter 20: a mixed entity's second description, summarized from its eng-all mentions only; null otherwise.</summary>
+    public string? ScopedDescription { get; init; }
+}
 
 public sealed record GraphRelationship(
     string SourceId, string TargetId,
     string Kind,                       // "" for extracted links; OWNS, LEADS, MEMBER_OF when dated
     string Description, double Weight,
     IReadOnlyList<string> TextUnitIds,
-    DateOnly? ValidFrom, DateOnly? ValidTo);
+    DateOnly? ValidFrom, DateOnly? ValidTo)
+{
+    /// <summary>The union of its text units' access groups (Chapter 8 computes it; both stores keep it from Chapter 20).</summary>
+    public IReadOnlyList<string> AclGroups { get; init; } = [];
+
+    /// <summary>Chapter 20: a mixed relationship's description from its eng-all provenance; null otherwise.</summary>
+    public string? ScopedDescription { get; init; }
+
+    /// <summary>Chapter 20: its weight from eng-all mentions only (the aggregator's sum, no model call); null otherwise.</summary>
+    public double? ScopedWeight { get; init; }
+}
     // Chapter 8's observed range and inferred flag stay in the resolution output: the store keeps the stated interval.
 
 public sealed record MentionEdge(string TextUnitId, string EntityId);
@@ -101,6 +115,10 @@ public interface IGraphStore
     // KeywordQuery (never from a model), filters by access scope before the limit and returns ids by score.
     Task<IReadOnlyList<KeywordHit>> SearchTextUnitsAsync(string question, IReadOnlyCollection<string> scopes, int limit,
         CancellationToken cancellationToken);
+
+    // Chapter 20: like DeleteDocumentAsync, but from text-unit ids, leaving the document node in place (quarantine):
+    // removes the units, their vectors and MENTIONS, strips the ids from RELATED provenance and reports the orphans.
+    Task<DeletionResult> DeleteTextUnitsAsync(IReadOnlyList<string> unitIds, CancellationToken cancellationToken);
 }
 
 /// <summary>Chapter 17: one keyword-leg hit, a text unit and its BM25 (Neo4j) or ts_rank_cd (PostgreSQL) score.</summary>

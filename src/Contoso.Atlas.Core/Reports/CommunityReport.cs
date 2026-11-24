@@ -23,4 +23,11 @@ public sealed record CommunityReport(
     string CommunityId, int Level, string Title, string Summary,
     double Impact, string ImpactExplanation, IReadOnlyList<Finding> Findings,
     IReadOnlyList<string> SourceDocumentIds, IReadOnlyList<string> AclGroups,
-    IReadOnlyList<string> Flags, string MembershipHash, string PromptVersion);
+    IReadOnlyList<string> Flags, string MembershipHash, string PromptVersion)
+{
+    /// <summary>
+    /// Chapter 20: a mixed community's second report, built from what an eng-all caller may see (scoped descriptions,
+    /// eng-all relationships, children's scoped variants), with AclGroups set to eng-all; null for other reports.
+    /// </summary>
+    public CommunityReport? ScopedVariant { get; init; }
+}

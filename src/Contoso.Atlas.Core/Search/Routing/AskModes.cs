@@ -136,7 +136,7 @@ public sealed class LocalAskMode(LocalSearch local, IOptions<AtlasOptions> optio
             RankedDocuments = context.SourceDocuments,
             SuppliedContext = context.Text,
             Fusion = p.Candidates.Fusion,
-            ScopeRemovedCandidates = p.Candidates.UnitsDroppedByAccess > 0,
+            ScopeRemovedCandidates = p.Candidates.UnitsDroppedByAccess + p.Candidates.HiddenByScope > 0,
             Resolve = text => new AnswerResolution(text, LocalAnswerer.Resolve(text, context).Citations),
             RebuildAsync = scale == 1.0 ? _ => Task.FromResult(Build(p, scope, 0.75)) : null,
         };

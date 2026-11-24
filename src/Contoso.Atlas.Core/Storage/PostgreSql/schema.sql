@@ -101,3 +101,13 @@ ALTER TABLE text_units
   ADD COLUMN IF NOT EXISTS search tsvector
   GENERATED ALWAYS AS (to_tsvector('english', text)) STORED;
 CREATE INDEX IF NOT EXISTS text_units_search ON text_units USING gin (search);
+
+-- Chapter 20: relationship access groups (the union of their text units' groups) and the scoped variants that
+-- eng-all callers read for mixed entities and relationships.
+ALTER TABLE relationships ADD COLUMN IF NOT EXISTS acl_groups text[] NOT NULL DEFAULT '{}';
+ALTER TABLE relationships ADD COLUMN IF NOT EXISTS scoped_description text;
+ALTER TABLE entities      ADD COLUMN IF NOT EXISTS scoped_description text;
+
+-- Chapter 20: the scoped weight of mixed relationships, and a mixed community's eng-all report variant.
+ALTER TABLE relationships     ADD COLUMN IF NOT EXISTS scoped_weight double precision;
+ALTER TABLE community_reports ADD COLUMN IF NOT EXISTS scoped_variant jsonb;

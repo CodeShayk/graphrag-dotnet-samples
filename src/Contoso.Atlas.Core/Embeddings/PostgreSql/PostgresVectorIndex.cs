@@ -55,6 +55,9 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public static string SearchSql(VectorTarget target) => target switch
     {
         VectorTarget.Entities => EntitySearchSql,
+        VectorTarget.ScopedEntities => EntitySearchSql                                            // Chapter 20
+            .Replace("embedding_space", "scoped_embedding_space", StringComparison.Ordinal)
+            .Replace("embedding <=>", "scoped_embedding <=>", StringComparison.Ordinal),
         VectorTarget.CommunityReports => EntitySearchSql
             .Replace("id, name, type,", "community_id, title AS name, NULL::text AS type,", StringComparison.Ordinal)
             .Replace("FROM entities", "FROM community_reports", StringComparison.Ordinal),
@@ -62,6 +65,8 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
             .Replace("id, name, type,", "id, NULL::text AS name, NULL::text AS type,", StringComparison.Ordinal)
             .Replace("FROM entities", $"FROM {VectorTargets.Table(target)}", StringComparison.Ordinal),
     };
+
+    private static string C(VectorTarget target, string name) => VectorTargets.Column(target, name);
 
     public async Task EnsureIndexesAsync(CancellationToken ct)
     {
@@ -100,8 +105,8 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
 
             int written;
             await using (var update = new NpgsqlCommand(
-                $"UPDATE {table} t SET embedding = s.embedding, embedding_space = s.embedding_space, " +
-                $"embedding_input_hash = s.embedding_input_hash FROM vectors_stage s WHERE t.{key} = s.id", conn, tx))
+                $"UPDATE {table} t SET {C(target, "embedding")} = s.embedding, {C(target, "embedding_space")} = s.embedding_space, " +
+                $"{C(target, "embedding_input_hash")} = s.embedding_input_hash FROM vectors_stage s WHERE t.{key} = s.id", conn, tx))
                 written = await update.ExecuteNonQueryAsync(ct);
 
             if (written != batch.Length)
@@ -163,7 +168,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public async Task<IReadOnlyList<string>> GetSpacesAsync(VectorTarget target, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(
-            $"SELECT DISTINCT embedding_space FROM {VectorTargets.Table(target)} WHERE embedding_space IS NOT NULL ORDER BY 1");
+            $"SELECT DISTINCT {C(target, "embedding_space")} FROM {VectorTargets.Table(target)} WHERE {C(target, "embedding_space")} IS NOT NULL ORDER BY 1");
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var spaces = new List<string>();
         while (await reader.ReadAsync(ct)) spaces.Add(reader.GetString(0));
@@ -173,7 +178,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public async Task<IReadOnlyDictionary<string, string>> GetInputHashesAsync(VectorTarget target, EmbeddingSpace space, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(
-            $"SELECT {VectorTargets.KeyColumn(target)}, embedding_input_hash FROM {VectorTargets.Table(target)} WHERE embedding_space = @space");
+            $"SELECT {VectorTargets.KeyColumn(target)}, {C(target, "embedding_input_hash")} FROM {VectorTargets.Table(target)} WHERE {C(target, "embedding_space")} = @space");
         cmd.Parameters.AddWithValue("space", space.ToString());
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -184,7 +189,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public async Task<IReadOnlyList<StoredVector>> ReadVectorsAsync(VectorTarget target, EmbeddingSpace space, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(
-            $"SELECT {VectorTargets.KeyColumn(target)}, embedding FROM {VectorTargets.Table(target)} WHERE embedding_space = @space ORDER BY 1");
+            $"SELECT {VectorTargets.KeyColumn(target)}, {C(target, "embedding")} FROM {VectorTargets.Table(target)} WHERE {C(target, "embedding_space")} = @space ORDER BY 1");
         cmd.Parameters.AddWithValue("space", space.ToString());
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var vectors = new List<StoredVector>();

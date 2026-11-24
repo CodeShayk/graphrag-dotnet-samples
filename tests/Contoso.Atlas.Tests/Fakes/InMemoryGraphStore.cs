@@ -86,13 +86,36 @@ public sealed class InMemoryGraphStore : IGraphStore
             .Take(limit)]);
     }
 
+    /// <summary>Chapter 20: Listing 20.1's withdrawal in memory: units and their mentions go, RELATED provenance is stripped.</summary>
+    public Task<DeletionResult> DeleteTextUnitsAsync(IReadOnlyList<string> unitIds, CancellationToken cancellationToken)
+    {
+        var gone = Units.Where(u => unitIds.Contains(u.Id)).Select(u => u.Id).Order(StringComparer.Ordinal).ToList();
+        var candidates = Mentions.Where(m => gone.Contains(m.TextUnitId)).Select(m => m.EntityId).Distinct().ToList();
+        Units.RemoveAll(u => gone.Contains(u.Id));
+        Mentions.RemoveAll(m => gone.Contains(m.TextUnitId));
+        for (int i = 0; i < Relationships.Count; i++)
+            if (Relationships[i].TextUnitIds.Any(gone.Contains))
+                Relationships[i] = Relationships[i] with { TextUnitIds = [.. Relationships[i].TextUnitIds.Where(id => !gone.Contains(id))] };
+        var orphans = candidates.Where(e => Mentions.All(m => m.EntityId != e)).Order(StringComparer.Ordinal).ToList();
+        var empty = Relationships.Where(r => r.TextUnitIds.Count == 0).Select(RelationshipKey.Of).ToList();
+        return Task.FromResult(new DeletionResult("", gone, orphans, empty));
+    }
+
     public Task EnsureSchemaAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     public Task UpsertDocumentsAsync(IReadOnlyList<Document> documents, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task UpsertTextUnitsAsync(IReadOnlyList<TextUnit> units, CancellationToken cancellationToken) { Units.AddRange(units); return Task.CompletedTask; }
     public Task UpsertEntitiesAsync(IReadOnlyList<GraphEntity> entities, CancellationToken cancellationToken) { Entities.AddRange(entities); return Task.CompletedTask; }
     public Task UpsertRelationshipsAsync(IReadOnlyList<GraphRelationship> relationships, CancellationToken cancellationToken) { Relationships.AddRange(relationships); return Task.CompletedTask; }
     public Task UpsertMentionsAsync(IReadOnlyList<MentionEdge> mentions, CancellationToken cancellationToken) { Mentions.AddRange(mentions); return Task.CompletedTask; }
-    public Task<DeletionResult> DeleteDocumentAsync(string documentId, CancellationToken cancellationToken) => throw new NotSupportedException();
+    /// <summary>Chapter 20 (the erasure log's replay): the document's units go the way DeleteTextUnitsAsync takes them.</summary>
+    public List<string> DeletedDocuments { get; } = [];
+
+    public async Task<DeletionResult> DeleteDocumentAsync(string documentId, CancellationToken cancellationToken)
+    {
+        DeletedDocuments.Add(documentId);
+        var result = await DeleteTextUnitsAsync([.. Units.Where(u => u.DocumentId == documentId).Select(u => u.Id)], cancellationToken);
+        return result with { DocumentId = documentId };
+    }
     public Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken) { Communities.Clear(); Communities.AddRange(communities); return Task.CompletedTask; }
     public Task UpsertCommunityReportsAsync(IReadOnlyList<CommunityReport> reports, CancellationToken cancellationToken) { Reports.AddRange(reports); return Task.CompletedTask; }
     public Task RemoveOrphansAsync(DeletionResult candidates, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -108,6 +131,7 @@ public sealed class InMemoryVectorIndex : IVectorIndex
     public Dictionary<VectorTarget, Dictionary<string, float[]>> Vectors { get; } = new()
     {
         [VectorTarget.Entities] = [], [VectorTarget.TextUnits] = [], [VectorTarget.CommunityReports] = [],
+        [VectorTarget.ScopedEntities] = [],                                 // Chapter 20
     };
 
     /// <summary>The spaces GetSpacesAsync reports; null means the current space only.</summary>

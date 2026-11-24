@@ -24,7 +24,7 @@ public sealed record AskEvent(string Kind,
 /// </summary>
 public sealed class AskStream(QuestionRouter router, IEnumerable<IAskMode> askModes, AnswerCache answers,
     [FromKeyedServices("answering")] IChatClient answering, CitationGate citationGate, IndexRunStore runs, QueryLeases leases,
-    IServingRun serving, TruncationProbe probe, ILogger<AskStream> log)
+    IServingRun serving, TruncationProbe probe, ILogger<AskStream> log, Core.Security.DerivedVisibilityFilter? visibility = null)
 {
     private readonly Dictionary<string, IAskMode> modes = askModes.ToDictionary(m => m.Name, StringComparer.Ordinal);
     private readonly StreamingGate gate = new(citationGate);
@@ -40,11 +40,12 @@ public sealed class AskStream(QuestionRouter router, IEnumerable<IAskMode> askMo
         RouteDecision route;
         using (AnswerSampling.Use(request.Seed, request.Temperature))
             route = await router.ChooseAsync(request.Question, mode, ct); // whitelisted modes
+        bool scopedVariants = visibility is not null;                     // Chapter 20
         root?.SetTag("atlas.route.mode", route.Mode);
         root?.SetTag("atlas.route.reason", route.Reason);
         yield return Item(new AskEvent("route", Data: route));
 
-        if (AskAccess.Decline(route.Mode, scope) is { } decline)
+        if (AskAccess.Decline(route.Mode, scope, scopedVariants) is { } decline)
         {
             yield return Item(new AskEvent("declined", Text: decline));
             yield break;
@@ -61,6 +62,7 @@ public sealed class AskStream(QuestionRouter router, IEnumerable<IAskMode> askMo
         // Retrieval, global map calls or DRIFT follow-ups all happen here, with ct.
         PreparedAnswer prepared;
         using (AnswerSampling.Use(request.Seed, request.Temperature))
+        using (AccessScope.Use(scope))                                    // Chapter 20: global and DRIFT read it
         {
             GlobalAskMode.IgnoreMapCancellation.Value = IgnoreMapCancellation;
             prepared = await modes[route.Mode].PrepareAsync(request.Question, scope, ct);
@@ -72,7 +74,9 @@ public sealed class AskStream(QuestionRouter router, IEnumerable<IAskMode> askMo
         if (prepared.Messages.Count == 0)
         {
             var nothing = prepared.Finish([], gate.Counts);
-            yield return Item(new AskEvent("refusal", Data: nothing.Footer, Text: nothing.Text));
+            yield return AskAccess.IsPermissionDecline(true, prepared, scope, scopedVariants)
+                ? Item(new AskEvent("declined", Data: nothing.Footer, Text: AskAccess.PermissionDecline))
+                : Item(new AskEvent("refusal", Data: nothing.Footer, Text: nothing.Text));
             yield break;
         }
 
@@ -106,7 +110,10 @@ public sealed class AskStream(QuestionRouter router, IEnumerable<IAskMode> askMo
             final.Refused, final.ProbeSuspect, prepared.IndexInFlight, final.Gate);
         if (!final.Refused && !final.ProbeSuspect && !prepared.IndexInFlight) // refused, suspect or mid-run: not cached
             answers.Store(request.Question, scope, route.Mode, final);
-        yield return Item(new AskEvent(final.Refused ? "refusal" : "done", Data: final.Footer));
+        if (AskAccess.IsPermissionDecline(final.Refused, prepared, scope, scopedVariants))
+            yield return Item(new AskEvent("declined", Data: final.Footer, Text: AskAccess.PermissionDecline));
+        else
+            yield return Item(new AskEvent(final.Refused ? "refusal" : "done", Data: final.Footer));
     }
 
     static SseItem<AskEvent> Item(AskEvent e) => new(e, e.Kind);

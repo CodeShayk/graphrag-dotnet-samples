@@ -46,6 +46,9 @@ public sealed record LocalCandidates(
 {
     /// <summary>Chapter 17: the fusion trace when the hybrid legs filled <see cref="Units"/>; null for Chapter 14's ranking.</summary>
     public Hybrid.HybridTrace? Fusion { get; init; }
+
+    /// <summary>Chapter 20: entities, relationships and reports the caller's scope hid (derived visibility).</summary>
+    public int HiddenByScope { get; init; }
 }
 
 /// <summary>The rendered context, its handle map and what went into each pool.</summary>

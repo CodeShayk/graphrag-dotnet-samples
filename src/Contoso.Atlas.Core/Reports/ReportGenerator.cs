@@ -26,7 +26,8 @@ public sealed class ReportGenerator(
     IGraphStore store,
     IReportQuarantine quarantine,
     ReportRunLog runLog,
-    ILogger<ReportGenerator> log)
+    ILogger<ReportGenerator> log,
+    ScopedReportVariants? variants = null)
 {
     const int LoadedContext = 8192;            // atlas-qwen3-8k; num_ctx and think=false come from Chapter 4's options layer
     const int MaxOutput = 1500;                // the output reserve O in Table 12.2
@@ -59,6 +60,14 @@ public sealed class ReportGenerator(
                                             .OrderByDescending(c => c.EntityIds.Count).ToList();
                     var report = await TryGenerateAsync(community, children, done, contextBudget, token)
                               ?? await TryGenerateAsync(community, children, done, contextBudget * 3 / 4, token);
+                    // Chapter 20: a mixed community also gets a variant built from what eng-all may see.
+                    if (report is not null && variants is not null
+                        && Security.DerivedVisibility.Classify(report.AclGroups) == Security.Exposure.Mixed)
+                        report = report with
+                        {
+                            ScopedVariant = await TryGenerateAsync(community, children, done, contextBudget, token, scoped: true)
+                                            ?? await TryGenerateAsync(community, children, done, contextBudget * 3 / 4, token, scoped: true),
+                        };
                     if (report is null) await quarantine.WriteAsync(community.Id, token);
                     else { done[community.Id] = report; generated[community.Id] = report; }
                 });
@@ -69,17 +78,20 @@ public sealed class ReportGenerator(
     }
 
     async Task<CommunityReport?> TryGenerateAsync(GraphCommunity community, List<GraphCommunity> children,
-        IReadOnlyDictionary<string, CommunityReport> done, int budget, CancellationToken ct)
+        IReadOnlyDictionary<string, CommunityReport> done, int budget, CancellationToken ct, bool scoped = false)
     {
         var graph = await LoadMembersAsync(community, ct);   // members and the edges between them
+        if (scoped) graph = ScopedReportVariants.Visible(graph);   // Chapter 20: what an eng-all caller may see
+        // A scoped parent substitutes its children's scoped variants (or shared reports), never their full reports.
+        CommunityReport? Child(string id) => !done.TryGetValue(id, out var r) ? null : scoped ? ScopedReportVariants.ForEngAll(r) : r;
         var context = contexts.Build(graph.Entities, graph.Relationships, budget);
         int substitutedCount = 0;
         for (int k = 1; context.Trimmed && k <= children.Count; k++)
         {
-            var substituted = children.Take(k).Where(c => done.ContainsKey(c.Id)).ToList();
+            var substituted = children.Take(k).Where(c => Child(c.Id) is not null).ToList();
             var rest = graph.WithoutInternalTo(substituted);  // keeps cross-child relationships
             context = contexts.Build(rest.Entities, rest.Relationships,
-                                     substituted.Select(c => done[c.Id]).ToList(), budget);
+                                     substituted.Select(c => Child(c.Id)!).ToList(), budget);
             substitutedCount = substituted.Count;
         }
         if (context.Trimmed) log.LogWarning("report.context-trimmed {Community}", community.Id);
@@ -101,8 +113,9 @@ public sealed class ReportGenerator(
             return null;                                       // never repair a cut-off reply
         }
         var report = await citations.ResolveAsync(community, graph.Entities, draft, context, ct);   // Listing 12.5
+        if (scoped && report is not null) report = await variants!.ScopeAsync(report, ct);
         Record(community, budget, clock, estimate, response, verdict, context, substitutedCount,
-            report is null ? "failed: no finding kept a citable source" : "written");
+            report is null ? "failed: no finding kept a citable source" : scoped ? "written (scoped variant)" : "written");
         return report;
     }
 

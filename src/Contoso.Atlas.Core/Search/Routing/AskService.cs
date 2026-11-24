@@ -62,12 +62,29 @@ public static class AskAccess
     public static IReadOnlySet<string> OperatorOnlyModes { get; } =
         new HashSet<string>(StringComparer.Ordinal) { AskModes.Global, AskModes.Drift, AskModes.Vector };
 
+    /// <summary>
+    /// Chapter 20: once derived artifacts respect access scope (scoped variants), eng-all callers may use local, global
+    /// and DRIFT search; the vector baseline, which indexes every document unfiltered, stays an operator comparison.
+    /// </summary>
+    public static IReadOnlySet<string> OperatorOnlyModesWithScopedVariants { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { AskModes.Vector };
+
+    /// <summary>The permission decline (Section 20.3): it names no withheld document and gives no count.</summary>
+    public const string PermissionDecline = "declined: the answer isn't in documents your access covers";
+
     /// <summary>Null when the caller may use the mode; otherwise the decline text.</summary>
-    public static string? Decline(string mode, AccessScope scope) =>
+    public static string? Decline(string mode, AccessScope scope, bool scopedVariants = false) =>
         scope.Groups.Count == 0 ? "declined: the caller holds no access group"
-        : OperatorOnlyModes.Contains(mode) && !scope.IsOperator
+        : (scopedVariants ? OperatorOnlyModesWithScopedVariants : OperatorOnlyModes).Contains(mode) && !scope.IsOperator
             ? $"declined: this question routes to {mode} search, which only operators holding both eng-all and fin-eng-restricted may use"
             : null;
+
+    /// <summary>
+    /// Chapter 20: a refusal becomes the permission decline when the visible context couldn't support an answer and the
+    /// scope filter removed candidates; an absence refusal would wrongly tell the caller the documents say nothing.
+    /// </summary>
+    public static bool IsPermissionDecline(bool refused, PreparedAnswer prepared, AccessScope scope, bool scopedVariants) =>
+        scopedVariants && refused && prepared.ScopeRemovedCandidates && !scope.IsOperator;
 }
 
 /// <summary>
@@ -77,8 +94,11 @@ public static class AskAccess
 /// searched. The vector baseline isn't gated. One instance per question (DRIFT's trace is scoped).
 /// </summary>
 public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> modes, CitationGate gate,
-    [FromKeyedServices("answering")] IChatClient answering, TruncationProbe probe, TokenCounter tokens, ILogger<AskService> log)
+    [FromKeyedServices("answering")] IChatClient answering, TruncationProbe probe, TokenCounter tokens, ILogger<AskService> log,
+    Security.DerivedVisibilityFilter? visibility = null)
 {
+    private bool ScopedVariants => visibility is not null;
+
     public const string RefusalLine = LocalAnswer.RefusalLine;
     private const int LoadedContext = 16384;   // atlas-qwen3-16k
     private readonly Dictionary<string, IAskMode> _modes = modes.ToDictionary(m => m.Name, StringComparer.Ordinal);
@@ -86,8 +106,9 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
     public async Task<AskResponse> AnswerAsync(AskRequest request, AccessScope scope, string? mode, CancellationToken ct)
     {
         using var sampling = AnswerSampling.Use(request.Seed, request.Temperature);
+        using var caller = AccessScope.Use(scope);                         // Chapter 20: global and DRIFT read it
         var route = await router.ChooseAsync(request.Question, mode, ct);
-        if (AskAccess.Decline(route.Mode, scope) is { } decline)
+        if (AskAccess.Decline(route.Mode, scope, ScopedVariants) is { } decline)
         {
             log.LogInformation("ask.declined {Mode} {Scope}", route.Mode, scope);
             return new AskResponse(decline, route, [], [], GateCounters.None, [], Refused: false, Declined: true);
@@ -96,7 +117,7 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
             throw new InvalidOperationException($"Mode '{route.Mode}' isn't registered.");
 
         var prepared = await runner.PrepareAsync(request.Question, scope, ct);
-        if (prepared.Messages.Count == 0) return Refusal(route, prepared, GateCounters.None);
+        if (prepared.Messages.Count == 0) return Refusal(route, prepared, GateCounters.None, scope);
 
         ChatResponse response;
         ProbeVerdict verdict;
@@ -120,7 +141,7 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
                 { Evidence = prepared, InputTokens = response.Usage?.InputTokenCount };
         }
 
-        if (text.StartsWith(RefusalLine, StringComparison.OrdinalIgnoreCase)) return Refusal(route, prepared, GateCounters.None);
+        if (text.StartsWith(RefusalLine, StringComparison.OrdinalIgnoreCase)) return Refusal(route, prepared, GateCounters.None, scope);
         GateResult result;
         using (var gateSpan = AtlasTelemetry.Search.StartActivity("gate"))
         {
@@ -130,10 +151,10 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
         }
         var counters = GateCounters.Of(result);
         log.LogInformation("gate {Mode} {Counters}", route.Mode, counters);
-        if (result.Kept.Count == 0) return Refusal(route, prepared, counters);
+        if (result.Kept.Count == 0) return Refusal(route, prepared, counters, scope);
 
         var resolved = prepared.Resolve(string.Join(" ", result.Kept));
-        if (resolved.Citations.Count == 0) return Refusal(route, prepared, counters);
+        if (resolved.Citations.Count == 0) return Refusal(route, prepared, counters, scope);
         return new AskResponse(resolved.Text, route, prepared.Seeds, prepared.SearchedDocuments, counters, resolved.Citations,
             Refused: false, Declined: false) { Evidence = prepared, InputTokens = response.Usage?.InputTokenCount };
     }
@@ -142,6 +163,12 @@ public sealed class AskService(QuestionRouter router, IEnumerable<IAskMode> mode
     public static AskResponse Refusal(RouteDecision route, PreparedAnswer prepared, GateCounters counters) =>
         new(RefusalLine, route, prepared.Seeds, prepared.SearchedDocuments, counters, [], Refused: true, Declined: false)
             { Evidence = prepared };
+
+    // Chapter 20: the refusal, or the permission decline when the scope filter removed candidates.
+    private AskResponse Refusal(RouteDecision route, PreparedAnswer prepared, GateCounters counters, AccessScope scope) =>
+        AskAccess.IsPermissionDecline(true, prepared, scope, ScopedVariants)
+            ? Refusal(route, prepared, counters) with { Answer = AskAccess.PermissionDecline, Refused = false, Declined = true }
+            : Refusal(route, prepared, counters);
 }
 
 public static class AskServiceCollectionExtensions
@@ -163,6 +190,7 @@ public static class AskServiceCollectionExtensions
         services.TryAddSingleton<QuestionRouter>();
         services.TryAddSingleton<IAnchorExtractor>(sp => new AliasAnchorExtractor(sp.GetRequiredService<AliasTable>()));
         services.TryAddSingleton<CitationGate>();
+        services.TryAddSingleton<Security.DerivedVisibilityFilter>();      // Chapter 20: every graph mode applies Listing 20.2
 
         services.AddOptions<BaselineOptions>().Bind(config.GetSection("Atlas:Baseline"));
         services.TryAddSingleton<NaiveChunker>();

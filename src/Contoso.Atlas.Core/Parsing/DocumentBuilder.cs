@@ -6,7 +6,7 @@ namespace Contoso.Atlas.Core.Parsing;
 public sealed class DocumentBuilder(IReadOnlyDictionary<string, string> aclManifest)
 {
     public const string Restricted = "fin-eng-restricted";
-    public const string NormalizerVersion = "norm-v1";
+    public const string NormalizerVersion = "norm-v2";   // Chapter 20: hidden blocks leave the content hash
 
     public (Document Document, IReadOnlyList<ParseWarning> Warnings) Build(
         string sourcePath, SourceFormat format, ParseResult parsed)
@@ -35,8 +35,8 @@ public sealed class DocumentBuilder(IReadOnlyDictionary<string, string> aclManif
         foreach (var section in sections)
         {
             canonical.Append(string.Join(" > ", section.HeadingPath)).Append('\n');
-            foreach (var block in section.Blocks)
-                canonical.Append(block.Kind).Append(block.Hidden ? ":hidden:" : ":").Append(block.Text).Append('\n');
+            foreach (var block in section.Blocks.Where(b => !b.Hidden))   // Chapter 20: hidden blocks leave the hash
+                canonical.Append(block.Kind).Append(':').Append(block.Text).Append('\n');
         }
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical.ToString())));
     }

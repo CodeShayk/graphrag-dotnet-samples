@@ -24,6 +24,7 @@ public static class ReportServiceCollectionExtensions
         services.TryAddSingleton<ReportContextBuilder>();
         services.TryAddSingleton<CitationResolver>();
         services.TryAddSingleton<ReportGenerator>();
+        services.TryAddSingleton<ScopedReportVariants>();                  // Chapter 20: mixed communities get a variant
         return services;
     }
 }

@@ -20,7 +20,9 @@ public sealed partial class Neo4jGraphStore
         RETURN fromId, startNode(k.r).id AS sourceId, endNode(k.r).id AS targetId,
                k.r.kind AS kind, k.r.description AS description, k.r.weight AS weight,
                k.r.textUnitIds AS textUnitIds, k.r.validFrom AS validFrom, k.r.validTo AS validTo,
-               k.n.id AS otherId, k.n.degree AS otherDegree
+               k.n.id AS otherId, k.n.degree AS otherDegree,
+               coalesce(k.r.aclGroups, []) AS aclGroups, k.r.scopedDescription AS scopedDescription,
+               k.r.scopedWeight AS scopedWeight
         """;
 
     private const string HopMatch = "MATCH (f:Entity {id: fromId})-[r:RELATED]-(n:Entity)";
@@ -40,7 +42,12 @@ public sealed partial class Neo4jGraphStore
         return [.. result.Result.Select(r => new FetchedEdge(r["fromId"].As<string>(), r["otherId"].As<string>(),
             new GraphRelationship(r["sourceId"].As<string>(), r["targetId"].As<string>(), r["kind"].As<string>(),
                 r["description"].As<string>(), r["weight"].As<double>(), r["textUnitIds"].As<List<string>>(),
-                ReadDate(r["validFrom"]), ReadDate(r["validTo"]))))];
+                ReadDate(r["validFrom"]), ReadDate(r["validTo"]))
+            {
+                AclGroups = Strings(r, "aclGroups"),                        // Chapter 20
+                ScopedDescription = r.Keys.Contains("scopedDescription") ? r["scopedDescription"] as string : null,
+                ScopedWeight = r.Keys.Contains("scopedWeight") && r["scopedWeight"] is double w ? w : null,
+            }))];
     }
 
     /// <summary>A Neo4j DATE (or its string form) as DateOnly.</summary>
@@ -83,7 +90,7 @@ public sealed partial class Neo4jGraphStore
         RETURN r.id AS communityId, r.level AS level, r.title AS title, r.summary AS summary, r.impact AS impact,
                r.impactExplanation AS impactExplanation, r.findings AS findings,
                r.sourceDocumentIds AS sourceDocumentIds, r.aclGroups AS aclGroups, r.flags AS flags,
-               r.membershipHash AS membershipHash, r.promptVersion AS promptVersion
+               r.membershipHash AS membershipHash, r.promptVersion AS promptVersion, r.scopedVariant AS scopedVariant
         """;
 
     public async Task<IReadOnlyList<TextUnit>> GetTextUnitsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken)
@@ -119,7 +126,8 @@ public sealed partial class Neo4jGraphStore
                     r["communityId"].As<string>(), r["level"].As<int>(), r["title"].As<string>(), r["summary"].As<string>(),
                     r["impact"].As<double>(), r["impactExplanation"].As<string>(), FindingsJson.Deserialize(r["findings"].As<string>()),
                     r["sourceDocumentIds"].As<List<string>>(), r["aclGroups"].As<List<string>>(), r["flags"].As<List<string>>(),
-                    r["membershipHash"].As<string>(), r["promptVersion"].As<string>()))
+                    r["membershipHash"].As<string>(), r["promptVersion"].As<string>())
+                    { ScopedVariant = FindingsJson.DeserializeVariant(r["scopedVariant"] as string) })   // Chapter 20
                 .OrderBy(r => r.CommunityId, CommunityIds.NaturalOrder)]);
     }
 }

@@ -55,6 +55,7 @@ public sealed class LiveRunConfigurationSource(
         {
             ["Atlas:Chunking:Size"] = I(atlas.Chunking.Size),
             ["Atlas:Chunking:Overlap"] = I(atlas.Chunking.Overlap),
+            ["Atlas:Chunking:StripHiddenBlocks"] = atlas.Chunking.StripHiddenBlocks ? "true" : "false",   // Chapter 20
             ["Atlas:Extraction:Gleanings"] = I(extraction.Gleanings),
             ["Atlas:Resolution:High"] = N(resolution.High),
             ["Atlas:Resolution:Low"] = N(resolution.Low),

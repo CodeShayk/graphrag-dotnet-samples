@@ -41,7 +41,7 @@ public static class AccessScopes
 /// </summary>
 public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander, IGraphStore store, IVectorIndex vectors,
     LocalContextBuilder builder, LocalPrompt prompt, LocalAnswerer answerer, TokenCounter tokens, IOptions<AtlasOptions> options,
-    HybridRetriever? hybrid = null)
+    HybridRetriever? hybrid = null, Security.DerivedVisibilityFilter? visibility = null)
 {
     public const int LoadedContext = 16384;   // atlas-qwen3-16k
 
@@ -81,7 +81,8 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
         SeedResult seedResult;
         using (var span = AtlasTelemetry.Search.StartActivity("local.seeds"))      // Chapter 19, Listing 19.7
         {
-            seedResult = await seeds.FindAsync(question, vector, ct);
+            // Chapter 20: a caller without every group seeds through the scoped embeddings of mixed entities.
+            seedResult = await seeds.FindAsync(question, vector, ct, scoped: visibility is not null && !accessScope.Contains(AccessScopes.Restricted));
             span?.SetTag("atlas.seed.ids", seedResult.Seeds.Select(s => s.EntityId).ToArray());
             span?.SetTag("atlas.seed.via", seedResult.Seeds.Select(s => s.Via).ToArray());
         }
@@ -113,6 +114,7 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
     {
         var candidates = await GatherAsync(seedResult, vector, accessScope, ct);
         if (hybrid is null || !hybrid.Enabled) return candidates;              // Atlas:Search:Hybrid:Enabled
+        // (the visibility filter has run inside GatherAsync; the hybrid legs filter units by scope themselves)
         var (units, trace) = await hybrid.FuseAsync(question, candidates.Units, vector, accessScope, ct);
         return candidates with { Units = units, Fusion = trace };
     }
@@ -141,10 +143,14 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
         var units = LocalRanking.RankUnits(allowed, edges, mentions, seedResult, unitSimilarity);
 
         IReadOnlyList<Reports.CommunityReport> reports = [];
-        if (accessScope.Contains(AccessScopes.Restricted))
+        if (visibility is not null)                                   // Chapter 20: reports by derived visibility
+            reports = LocalRanking.RankReports(visibility.Apply(await store.GetCommunityReportsAsync(ct), accessScope), seedIds,
+                entities.Keys.ToHashSet(StringComparer.Ordinal));
+        else if (accessScope.Contains(AccessScopes.Restricted))
             reports = LocalRanking.RankReports(await store.GetCommunityReportsAsync(ct), seedIds,
                 entities.Keys.ToHashSet(StringComparer.Ordinal));
-        return new LocalCandidates(seedResult, edges, entities, units, reports, loaded.Count - allowed.Count);
+        var gathered = new LocalCandidates(seedResult, edges, entities, units, reports, loaded.Count - allowed.Count);
+        return visibility is null ? gathered : visibility.Apply(gathered, accessScope);   // Chapter 20
     }
 }
 

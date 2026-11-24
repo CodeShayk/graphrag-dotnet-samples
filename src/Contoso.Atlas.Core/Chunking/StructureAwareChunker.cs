@@ -60,6 +60,7 @@ public sealed partial class StructureAwareChunker(TokenCounter counter, IOptions
             foreach (var block in section.Blocks)
             {
                 if (block.Text.Length == 0) continue;
+                if (block.Hidden && options.Value.Chunking.StripHiddenBlocks) continue;   // Chapter 20: hidden blocks never reach a unit
                 pieces.AddRange(block.Kind == BlockKind.Table
                     ? TablePieces(block, path, budget)
                     : ProsePieces(block, path, budget, overlap));

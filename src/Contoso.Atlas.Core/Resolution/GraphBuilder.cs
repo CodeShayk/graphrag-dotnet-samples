@@ -1,3 +1,4 @@
+using Contoso.Atlas.Core.Llm;
 using System.Globalization;
 using Contoso.Atlas.Core.Chunking;
 
@@ -7,7 +8,11 @@ namespace Contoso.Atlas.Core.Resolution;
 public sealed record GraphEntity(
     string Id, string Name, string Type, string Description, IReadOnlyList<string> Names, int Degree,
     IReadOnlyList<string> AclGroups, bool Flagged, IReadOnlyList<string> TextUnitIds, IReadOnlyList<string> DocumentIds,
-    int Mentions);
+    int Mentions)
+{
+    /// <summary>Chapter 20: a mixed entity's description summarized from its eng-all mentions only.</summary>
+    public string? ScopedDescription { get; init; }
+}
 
 /// <summary>
 /// A RELATED edge keyed by (source, target, kind). Kind is the empty string for extracted links and OWNS, LEADS or
@@ -16,7 +21,14 @@ public sealed record GraphEntity(
 public sealed record GraphRelationship(
     string SourceId, string TargetId, string Kind, string Description, double Weight, IReadOnlyList<string> TextUnitIds,
     IReadOnlyList<string> AclGroups, bool Flagged, DateOnly? ValidFrom = null, DateOnly? ValidTo = null,
-    bool ValidToInferred = false, DateOnly? ObservedFrom = null, DateOnly? ObservedTo = null);
+    bool ValidToInferred = false, DateOnly? ObservedFrom = null, DateOnly? ObservedTo = null)
+{
+    /// <summary>Chapter 20: a mixed relationship's description from its eng-all provenance only.</summary>
+    public string? ScopedDescription { get; init; }
+
+    /// <summary>Chapter 20: the weight recomputed from eng-all mentions only, without a model call.</summary>
+    public double? ScopedWeight { get; init; }
+}
 
 public sealed record ResolvedGraph(
     IReadOnlyList<GraphEntity> Entities, IReadOnlyList<GraphRelationship> Relationships, int UnresolvedClaims);
@@ -50,14 +62,27 @@ public sealed class GraphBuilder(DescriptionSummarizer summarizer)
                     unit.UnitId, unit.DocumentId, unit.ChunkIndex, unit.Flags.Count > 0));
             }
         }
+        // Chapter 20 (Listing 20.5): relationships touching a person survive only as dated roles.
+        relationshipMentions.RemoveAll(m => !PersonPolicy.Keep(new GraphRelationship(m.SourceId, m.TargetId, "", "", 0, [], [], false), TypeOf));
         var resolved = RelationshipAggregator.Aggregate(relationshipMentions, (a, b) => ReadTwice(a, b, unitById, byUnit)).ToList();
 
         var relationships = new List<GraphRelationship>();
         foreach (var r in resolved.OrderBy(r => r.SourceId, StringComparer.Ordinal).ThenBy(r => r.TargetId, StringComparer.Ordinal))
         {
+            using var relationshipScope = CacheScope.Begin(CacheScope.Summary($"{r.SourceId}|{r.TargetId}|"));   // Chapter 20
             var description = await summarizer.SummarizeAsync($"{r.SourceId} -> {r.TargetId}", "relationship", r.Descriptions, ct);
+            var groups = AclGroups(r.Provenance, unitById);
+            string? scoped = null;
+            if (Security.DerivedVisibility.Classify(groups) == Security.Exposure.Mixed)   // Chapter 20: the scoped variant
+                scoped = await summarizer.SummarizeAsync($"{r.SourceId} -> {r.TargetId}", "relationship",
+                    [.. relationshipMentions.Where(m => (m.SourceId, m.TargetId) == (r.SourceId, r.TargetId) || (m.SourceId, m.TargetId) == (r.TargetId, r.SourceId))
+                        .Where(m => SharedUnit(m.TextUnitId, unitById)).Select(m => m.Description).Where(d => d.Length > 0).Distinct()], ct);
             relationships.Add(new GraphRelationship(r.SourceId, r.TargetId, "", description, r.Weight,
-                [.. r.Provenance.Order(StringComparer.Ordinal)], AclGroups(r.Provenance, unitById), r.Flagged));
+                [.. r.Provenance.Order(StringComparer.Ordinal)], groups, r.Flagged)
+            {
+                ScopedDescription = scoped,
+                ScopedWeight = scoped is null ? null : ScopedWeight(relationshipMentions, r.SourceId, r.TargetId, unitById),
+            });
         }
 
         // ---- Dated relationships from TRUE claims.
@@ -96,6 +121,7 @@ public sealed class GraphBuilder(DescriptionSummarizer summarizer)
                      .ThenBy(d => d.TargetId, StringComparer.Ordinal).ThenBy(d => d.Kind, StringComparer.Ordinal))
         {
             var evidence = claims.Where(c => (c.Source, c.Target, c.Kind) == (d.SourceId, d.TargetId, d.Kind)).Select(c => c.Evidence).ToList();
+            using var datedScope = CacheScope.Begin(CacheScope.Summary($"{d.SourceId}|{d.TargetId}|{d.Kind}"));   // Chapter 20
             var description = await summarizer.SummarizeAsync($"{d.SourceId} {d.Kind} {d.TargetId}", "relationship",
                 [.. evidence.Select(e => e.Description)], ct);
             relationships.Add(new GraphRelationship(d.SourceId, d.TargetId, d.Kind, description, d.Weight,
@@ -115,13 +141,22 @@ public sealed class GraphBuilder(DescriptionSummarizer summarizer)
                               .GroupBy(n => n).OrderByDescending(n => n.Count()).ThenBy(n => n.Key, StringComparer.Ordinal).FirstOrDefault()?.Key
                        ?? EntityResolver.DisplayName(list);
             var type = group.Key[..group.Key.IndexOf(':')].ToUpperInvariant();
-            var description = await summarizer.SummarizeAsync(name, type, [.. list.Select(m => m.Description).Where(d => d.Length > 0)], ct);
+            using var entityScope = CacheScope.Begin(CacheScope.Summary(group.Key));   // Chapter 20: evictable by entity id
+            // Chapter 20: people get no summarized profile; name, type and aliases still embed for seeding.
+            var description = PersonPolicy.SummarizeDescription(type)
+                ? await summarizer.SummarizeAsync(name, type, [.. list.Select(m => m.Description).Where(d => d.Length > 0)], ct)
+                : "";
             var unitIds = list.Select(m => m.TextUnitId).ToHashSet(StringComparer.Ordinal);
+            var groups = AclGroups(unitIds, unitById);
+            string? scoped = null;
+            if (PersonPolicy.SummarizeDescription(type) && Security.DerivedVisibility.Classify(groups) == Security.Exposure.Mixed)
+                scoped = await summarizer.SummarizeAsync(name, type,
+                    [.. list.Where(m => SharedUnit(m.TextUnitId, unitById)).Select(m => m.Description).Where(d => d.Length > 0)], ct);
             entities.Add(new GraphEntity(group.Key, name, type, description,
                 [.. list.Select(m => m.Name).Distinct().Order(StringComparer.Ordinal)],
-                neighbours.GetValueOrDefault(group.Key), AclGroups(unitIds, unitById), list.Any(m => m.Flagged),
+                neighbours.GetValueOrDefault(group.Key), groups, list.Any(m => m.Flagged),
                 [.. unitIds.Order(StringComparer.Ordinal)],
-                [.. list.Select(m => m.DocumentId).Distinct().Order(StringComparer.Ordinal)], list.Count));
+                [.. list.Select(m => m.DocumentId).Distinct().Order(StringComparer.Ordinal)], list.Count) { ScopedDescription = scoped });
         }
 
         return new ResolvedGraph(entities, relationships, unresolved);
@@ -164,6 +199,21 @@ public sealed class GraphBuilder(DescriptionSummarizer summarizer)
         }
         return null;
     }
+
+    /// <summary>
+    /// Chapter 20: the aggregator's weight over eng-all mentions only (each unit's strongest mention, summed as Listing
+    /// 8.10 sums them, without its read-twice discount), so a scoped relationship row doesn't rank by restricted evidence.
+    /// </summary>
+    public static double ScopedWeight(IEnumerable<RelationshipMention> mentions, string source, string target,
+        IReadOnlyDictionary<string, ExtractedUnit> units) =>
+        mentions.Where(m => (m.SourceId, m.TargetId) == (source, target) || (m.SourceId, m.TargetId) == (target, source))
+            .Where(m => SharedUnit(m.TextUnitId, units))
+            .GroupBy(m => m.TextUnitId).Sum(g => g.Max(m => m.Strength));
+
+    private static string TypeOf(string entityId) => entityId[..Math.Max(0, entityId.IndexOf(':'))].ToUpperInvariant();
+
+    private static bool SharedUnit(string unitId, IReadOnlyDictionary<string, ExtractedUnit> units) =>
+        units.TryGetValue(unitId, out var u) && u.AclGroup == Security.DerivedVisibility.EngAll;
 
     private static IReadOnlyList<string> AclGroups(IEnumerable<string> unitIds, IReadOnlyDictionary<string, ExtractedUnit> units) =>
         [.. unitIds.Where(units.ContainsKey).Select(u => units[u].AclGroup).Distinct().Order(StringComparer.Ordinal)];

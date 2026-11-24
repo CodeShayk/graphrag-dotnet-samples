@@ -64,8 +64,10 @@ public sealed partial class DriftLocalStep(
     public async Task<IntermediateAnswer?> AnswerAsync(string originalQuestion, FollowUp followUp, ReadOnlyMemory<float> vector,
         string knownSoFar, CancellationToken ct)
     {
-        var seedResult = await seeds.FindAsync(followUp.Text, vector, ct);
-        var candidates = await local.GatherAsync(followUp.Text, seedResult, vector, AccessScopes.Operator, ct);   // operator-only until Chapter 20; fused from Chapter 17
+        var seedResult = await seeds.FindAsync(followUp.Text, vector, ct,
+            scoped: AccessScope.Current is { } caller && !caller.Groups.Contains(AccessScopes.Restricted));   // Chapter 20
+        var candidates = await local.GatherAsync(followUp.Text, seedResult, vector,
+            AccessScope.Current?.Groups ?? AccessScopes.Operator, ct);   // the caller's scope from Chapter 20; fused from Chapter 17
         var extra = DriftLocalPrompt.Extra(originalQuestion, knownSoFar);
         var budget = LocalBudget.For(Options(), LoadedContext, atlas.Value.Search.TokenizerRatio,
             FixedTokens(originalQuestion, followUp.Text, knownSoFar));

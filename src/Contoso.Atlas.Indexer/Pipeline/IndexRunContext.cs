@@ -51,6 +51,9 @@ public sealed class IndexRunContext(string runId, string corpusPath, RunKeyInput
     /// <summary>The stage keys this run used ("resolve", "cluster"), saved as the "run-keys" output for later updates.</summary>
     public Dictionary<string, string> Keys { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Chapter 20: this run's resolve-stage key (what Listing 20.1 re-resolves against).</summary>
+    public string ResolveKey => Keys.GetValueOrDefault("resolve") ?? "";
+
     /// <summary>Distinct documents (duplicates skipped), set by the parse stage.</summary>
     public IReadOnlyList<Document> Documents { get; set; } = [];
 

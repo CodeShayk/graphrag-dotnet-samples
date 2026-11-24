@@ -36,7 +36,13 @@ builder.Services.AddAtlasAsk(builder.Configuration, paths.Prompts,
 builder.Services.AddAtlasIndexRunStore(builder.Configuration, paths.Prompts);
 paths.ResolveIndexingPaths(builder.Services);
 builder.Services.AddSingleton<AnswerCache>();
-builder.Services.AddSingleton<IServingRun, LatestCompletedRun>();
+builder.Services.AddSingleton<PublishStep>();                                           // Chapter 20
+builder.Services.AddSingleton<IServingRun, PublishedServingRun>();
+// Chapter 20: the API reads the published run's own store (its PostgreSQL database or Neo4j container).
+var publishedFile = Path.Combine(paths.Resolve(builder.Configuration["Atlas:Indexing:RunsPath"] ?? "index/runs/"), "published.json");
+if (File.Exists(publishedFile)
+    && System.Text.Json.JsonSerializer.Deserialize<PublishedRun>(File.ReadAllText(publishedFile), FileStageOutputStore.Json) is { } published)
+    builder.Services.PostConfigure<StorageOptions>(o => RunStoreTargets.Apply(o, builder.Configuration, published.RunId));
 builder.Services.AddScoped<AskStream>();
 builder.Services.AddAskAdmission();
 
@@ -47,5 +53,5 @@ app.UseAuthorization();
 app.UseRateLimiter();
 app.MapGet("/", () => "Contoso Atlas API: POST /api/ask or /api/ask/{mode} (server-sent events).");
 app.MapAskEndpoints();
-app.MapIndexRuns();
+app.MapGroup("").RequireAuthorization(AskEndpoints.OperatorPolicy).MapIndexRuns();   // operators queue index runs
 app.Run();

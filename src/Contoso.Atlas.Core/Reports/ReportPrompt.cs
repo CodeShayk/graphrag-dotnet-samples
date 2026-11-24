@@ -29,6 +29,12 @@ public sealed class ReportPrompt(string template)
 /// <summary>Findings are stored as JSON: a Neo4j property can't hold a list of maps, and PostgreSQL keeps them as jsonb.</summary>
 public static class FindingsJson
 {
+    /// <summary>Chapter 20: a report's scoped variant as one JSON value (null when it has none).</summary>
+    public static string? SerializeVariant(CommunityReport? variant) => variant is null ? null : JsonSerializer.Serialize(variant, Options);
+
+    public static CommunityReport? DeserializeVariant(string? json) =>
+        string.IsNullOrEmpty(json) ? null : JsonSerializer.Deserialize<CommunityReport>(json, Options);
+
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 
     public static string Serialize(IReadOnlyList<Finding> findings) => JsonSerializer.Serialize(findings, Options);

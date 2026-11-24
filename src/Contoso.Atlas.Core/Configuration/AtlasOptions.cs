@@ -26,6 +26,12 @@ public sealed class ChunkingOptions
 {
     public int Size { get; set; } = 600;
     public int Overlap { get; set; } = 100;
+
+    /// <summary>
+    /// Chapter 20: hidden blocks (Chapter 5's html.hidden-text) stay out of the chunker's input; the parse report keeps
+    /// the finding for audit. Exercise 2 switches the strip off.
+    /// </summary>
+    public bool StripHiddenBlocks { get; set; } = true;
 }
 
 /// <summary>Atlas:Search. LocalSearchOptions lives with local search (Listing 14.6).</summary>

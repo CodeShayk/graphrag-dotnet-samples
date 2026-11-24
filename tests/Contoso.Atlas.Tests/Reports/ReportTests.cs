@@ -209,6 +209,7 @@ public sealed class ReportTests
         public Task<IReadOnlyList<TextUnit>> GetTextUnitsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<MentionEdge>> GetMentionsAsync(IReadOnlyCollection<string> entityIds, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<CommunityReportSet> GetCommunityReportsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<DeletionResult> DeleteTextUnitsAsync(IReadOnlyList<string> unitIds, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<KeywordHit>> SearchTextUnitsAsync(string question, IReadOnlyCollection<string> scopes, int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 

@@ -17,6 +17,27 @@ public sealed record AccessScope(IReadOnlySet<string> Groups)
 
     public bool IsOperator => Groups.Contains(AccessScopes.EngAll) && Groups.Contains(AccessScopes.Restricted);
 
+    private static readonly AsyncLocal<AccessScope?> Ambient = new();
+
+    /// <summary>
+    /// Chapter 20: the caller's scope while a question is answered, for the steps that take no scope parameter
+    /// (global search's reports, DRIFT's primer and local steps). Null outside a question: those steps then act as an
+    /// operator, as before Chapter 20.
+    /// </summary>
+    public static AccessScope? Current => Ambient.Value;
+
+    public static IDisposable Use(AccessScope scope)
+    {
+        var previous = Ambient.Value;
+        Ambient.Value = scope;
+        return new Restore(previous);
+    }
+
+    private sealed class Restore(AccessScope? previous) : IDisposable
+    {
+        public void Dispose() => Ambient.Value = previous;
+    }
+
     public static AccessScope Of(params string[] groups) => new(groups.ToHashSet(StringComparer.Ordinal));
 
     /// <summary>The eng-all and fin-eng-restricted group claims of an authenticated principal; nothing else counts.</summary>

@@ -32,7 +32,8 @@ public sealed record GlobalResult(string Question, GlobalAnswer Answer, MapPlan 
 /// can't change the reduce input, then the reduce. Run as an operator holding both scopes until Chapter 20.
 /// </summary>
 public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapStep map, ReduceStep reduce,
-    DynamicSelector selector, IOptions<GlobalSearchOptions> globalOptions, IOptions<AtlasOptions> atlas, ILogger<GlobalSearch> log)
+    DynamicSelector selector, IOptions<GlobalSearchOptions> globalOptions, IOptions<AtlasOptions> atlas, ILogger<GlobalSearch> log,
+    Security.DerivedVisibilityFilter? visibility = null)
 {
     public async Task<GlobalResult> AnswerAsync(string question, bool dynamic, CancellationToken ct)
     {
@@ -50,7 +51,9 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
         var o = globalOptions.Value;
         double ratio = atlas.Value.Search.TokenizerRatio;
         using var planSpan = AtlasTelemetry.Search.StartActivity("global.plan");   // Chapter 19
-        var tree = new CommunityTree(await store.GetCommunityReportsAsync(ct));
+        var set = await store.GetCommunityReportsAsync(ct);
+        if (visibility is not null && AccessScope.Current is { } caller) set = visibility.Apply(set, caller.Groups);   // Chapter 20
+        var tree = new CommunityTree(set);
         int ratingsBefore = selector.RatingCalls, callsBefore = map.Calls;
 
         IReadOnlyList<StoredReport> selected = dynamic ? await selector.SelectAsync(question, tree, ct) : tree.Cover(o.Level);

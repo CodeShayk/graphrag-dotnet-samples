@@ -16,6 +16,9 @@ namespace Contoso.Atlas.Api;
 public static class AskEndpoints
 {
     public const string OperatorPolicy = "atlas-operator";
+
+    /// <summary>Chapter 20: any caller holding eng-all, once derived artifacts respect access scope.</summary>
+    public const string ReaderPolicy = "atlas-reader";
     public const string IgnoreCancellationHeader = "X-Atlas-Ignore-Cancellation";
 
     public static IServiceCollection AddAskAdmission(this IServiceCollection services)
@@ -35,7 +38,8 @@ public static class AskEndpoints
         // Only callers who hold both scopes, until Chapter 20 relaxes the rule.
         services.AddAuthorizationBuilder().AddPolicy(OperatorPolicy, p => p.RequireAuthenticatedUser()
             .RequireClaim(AccessScope.GroupClaim, AccessScopes.EngAll)
-            .RequireClaim(AccessScope.GroupClaim, AccessScopes.Restricted));
+            .RequireClaim(AccessScope.GroupClaim, AccessScopes.Restricted))
+            .AddPolicy(ReaderPolicy, p => p.RequireAuthenticatedUser().RequireClaim(AccessScope.GroupClaim, AccessScopes.EngAll));
         return services;
     }
 
@@ -44,7 +48,7 @@ public static class AskEndpoints
         app.MapPost("/api/ask", (AskRequest request, ClaimsPrincipal user, HttpContext http,
                 AskStream stream, CancellationToken ct) =>
             TypedResults.ServerSentEvents(Configure(stream, http).RunAsync(request, AccessScope.From(user), null, ct)))
-           .RequireAuthorization(OperatorPolicy)
+           .RequireAuthorization(ReaderPolicy)               // Chapter 20 relaxes Chapter 19's atlas-operator rule
            .RequireRateLimiting("ask");
 
         // POST /api/ask/{mode} maps the same way and passes the whitelisted mode instead of null.
@@ -53,7 +57,7 @@ public static class AskEndpoints
             AskModes.IsKnown(mode)
                 ? TypedResults.ServerSentEvents(Configure(stream, http).RunAsync(request, AccessScope.From(user), mode, ct))
                 : TypedResults.BadRequest(new { error = $"Unknown mode '{mode}'. Use one of: {string.Join(", ", AskModes.All)}." }))
-           .RequireAuthorization(OperatorPolicy)
+           .RequireAuthorization(ReaderPolicy)               // Chapter 20 relaxes Chapter 19's atlas-operator rule
            .RequireRateLimiting("ask");
         return app;
     }

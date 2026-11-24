@@ -45,6 +45,23 @@ public sealed class LatestCompletedRun(IndexRunStore runs) : IServingRun
     public async Task<string> CurrentRunIdAsync(CancellationToken ct) => await runs.LatestCompletedRunIdAsync(ct) ?? "none";
 }
 
+/// <summary>
+/// Chapter 20: the published run (index/runs/published.json) serves; until anything is published, the newest
+/// completed run. When the published run changes, the answer cache is cleared: its run-keyed entries are unreachable.
+/// </summary>
+public sealed class PublishedServingRun(PublishStep publish, IndexRunStore runs, AnswerCache answers) : IServingRun
+{
+    private string? _seen;
+
+    public async Task<string> CurrentRunIdAsync(CancellationToken ct)
+    {
+        var current = (await publish.CurrentAsync(ct))?.RunId ?? await runs.LatestCompletedRunIdAsync(ct) ?? "none";
+        if (_seen is not null && _seen != current) answers.Clear();
+        _seen = current;
+        return current;
+    }
+}
+
 /// <summary>A cached answer: the kept sentences and the footer the done event carried.</summary>
 public sealed record CachedAnswer(string Text, AnswerFooter Footer);
 

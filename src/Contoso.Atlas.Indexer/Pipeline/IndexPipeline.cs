@@ -24,14 +24,17 @@ public class IndexPipeline
     private readonly IndexRunContextAccessor _accessor = null!;
     private readonly IOptions<IndexingOptions> _options = null!;
     private readonly ILogger<IndexPipeline> _logger = null!;
+    private readonly QuarantineStep? _quarantine;
 
     public IndexPipeline(IndexRunStore runs, FileStageOutputStore outputs, FileDistributedCache cache, UsageCounter usage,
         ParseStage parse, ChunkStage chunk, ExtractStage extract, ResolveStage resolve, LoadStage load,
         ClusterStage cluster, ReportStage report, EmbedStage embed, IncrementalUpdate update,
-        IndexRunContextAccessor accessor, IOptions<IndexingOptions> options, ILogger<IndexPipeline> logger)
+        IndexRunContextAccessor accessor, IOptions<IndexingOptions> options, ILogger<IndexPipeline> logger,
+        QuarantineStep? quarantine = null)
     {
         (_runs, _outputs, _cache, _usage, _update, _accessor, _options, _logger) =
             (runs, outputs, cache, usage, update, accessor, options, logger);
+        _quarantine = quarantine;                              // Chapter 20
         _stages = [parse, chunk, extract, resolve, load, cluster, report, embed];
     }
 
@@ -102,8 +105,20 @@ public class IndexPipeline
                 foreach (var name in new[] { "chunk", "extract", "resolve", "load" })
                     await StageRunner.RunAsync(stage[name], run, ct);
             }
-            foreach (var name in new[] { "cluster", "report", "embed" })
-                await StageRunner.RunAsync(stage[name], run, ct);
+            // Chapter 20: instruction-like units are withdrawn and what they fed is re-derived (which clusters, reports
+            // and embeds); the record lists them, and the review gate holds the run until the list is reviewed.
+            var quarantined = _quarantine is null ? [] : await _quarantine.FindAsync(run, ct);
+            if (quarantined.Count > 0)
+            {
+                foreach (var name in new[] { "cluster", "report", "embed" })   // the graph as loaded, before withdrawal
+                    await StageRunner.RunAsync(stage[name], run, ct);
+                await _quarantine!.ApplyAsync(run, quarantined, ct);
+                record.Quarantined = [.. quarantined];
+                record.QuarantineReviewed = false;
+            }
+            else
+                foreach (var name in new[] { "cluster", "report", "embed" })
+                    await StageRunner.RunAsync(stage[name], run, ct);
 
             await _outputs.PutAsync("run-keys", run.RunId, run.Keys, ct);
         }

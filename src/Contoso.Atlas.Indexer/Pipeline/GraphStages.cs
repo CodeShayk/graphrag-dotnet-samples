@@ -249,6 +249,9 @@ public sealed class EmbedStage(IVectorIndex index, EmbeddingInputs inputs, Embed
         work.AddRange(storage.Entities.Select(e => (VectorTarget.Entities, e.Id, (Func<string>)(() => inputs.ForEntity(e, aliases[e.Id])))));
         work.AddRange(run.Units.Select(u => (VectorTarget.TextUnits, u.Id, (Func<string>)(() => inputs.ForTextUnit(u)))));
         work.AddRange(run.Reports.Select(r => (VectorTarget.CommunityReports, r.CommunityId, (Func<string>)(() => inputs.ForReport(r)))));
+        // Chapter 20: a mixed entity's scoped description gets its own vector in the scoped index.
+        work.AddRange(storage.Entities.Where(e => e.ScopedDescription is not null).Select(e => (VectorTarget.ScopedEntities, e.Id,
+            (Func<string>)(() => inputs.ForEntity(e with { Description = e.ScopedDescription! }, aliases[e.Id])))));
         run.Progress.SetTotal(Name, work.Count);
 
         foreach (var target in work.GroupBy(w => w.Target))

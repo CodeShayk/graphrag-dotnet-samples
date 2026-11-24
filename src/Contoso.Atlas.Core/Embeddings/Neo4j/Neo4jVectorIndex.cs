@@ -35,6 +35,12 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
         FOR (r:CommunityReport) ON r.embedding
         OPTIONS { indexConfig: { `vector.dimensions`: 768, `vector.similarity_function`: 'cosine' } }
         """,
+        // Chapter 20: the scoped descriptions of mixed entities, in their own index
+        """
+        CREATE VECTOR INDEX entity_scoped_embedding IF NOT EXISTS
+        FOR (e:Entity) ON e.scopedEmbedding
+        OPTIONS { indexConfig: { `vector.dimensions`: 768, `vector.similarity_function`: 'cosine' } }
+        """,
     ];
 
     // written in batches through the UNWIND pattern from Chapter 9
@@ -48,9 +54,20 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
         """;
 
     /// <summary>The vector write for any target; only the whitelisted label varies.</summary>
-    public static string VectorWriteCypher(VectorTarget target) => target == VectorTarget.Entities
-        ? EntityVectorWriteCypher
-        : EntityVectorWriteCypher.Replace("(e:Entity {", $"(e:{VectorTargets.Neo4jLabel(target)} {{", StringComparison.Ordinal);
+    public static string VectorWriteCypher(VectorTarget target) => target switch
+    {
+        VectorTarget.Entities => EntityVectorWriteCypher,
+        VectorTarget.ScopedEntities => Scoped(EntityVectorWriteCypher),
+        _ => EntityVectorWriteCypher.Replace("(e:Entity {", $"(e:{VectorTargets.Neo4jLabel(target)} {{", StringComparison.Ordinal),
+    };
+
+    /// <summary>Chapter 20: the same statement on the scoped properties (scopedEmbedding, scopedEmbeddingSpace, …).</summary>
+    private static string Scoped(string cypher) =>
+        cypher.Replace("e.embeddingInputHash", "e.scopedEmbeddingInputHash", StringComparison.Ordinal)
+              .Replace("e.embeddingSpace", "e.scopedEmbeddingSpace", StringComparison.Ordinal)
+              .Replace("e.embedding ", "e.scopedEmbedding ", StringComparison.Ordinal)
+              .Replace("'entity_embedding'", "'entity_scoped_embedding'", StringComparison.Ordinal)
+              .Replace("INDEX entity_embedding ", "INDEX entity_scoped_embedding ", StringComparison.Ordinal);
 
     // ---------------------------------------------------------------- Listing 10.4 (5.26 LTS) and 10.5 (2026.01+)
 
@@ -76,6 +93,7 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
     public static string SearchCypher(VectorTarget target, bool searchClause)
     {
         var cypher = searchClause ? EntitySearchCypher2026 : EntitySearchCypher;
+        if (target == VectorTarget.ScopedEntities) return Scoped(cypher);        // Chapter 20
         return target == VectorTarget.Entities
             ? cypher
             : cypher.Replace("entity_embedding", VectorTargets.Neo4jIndex(target), StringComparison.Ordinal)
@@ -144,7 +162,7 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
     {
         var label = VectorTargets.Neo4jLabel(target);
         var result = await driver.ExecutableQuery(
-                $"MATCH (n:{label}) WHERE n.embeddingSpace IS NOT NULL RETURN DISTINCT n.embeddingSpace AS space ORDER BY space")
+                $"MATCH (n:{label}) WHERE n.{P(target, "embeddingSpace")} IS NOT NULL RETURN DISTINCT n.{P(target, "embeddingSpace")} AS space ORDER BY space")
             .WithConfig(new QueryConfig(database: _options.Neo4j.Database))
             .ExecuteAsync(ct);
         return [.. result.Result.Select(r => r["space"].As<string>())];
@@ -154,7 +172,7 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
     {
         var label = VectorTargets.Neo4jLabel(target);
         var result = await driver.ExecutableQuery(
-                $"MATCH (n:{label}) WHERE n.embeddingSpace = $space RETURN n.id AS id, n.embeddingInputHash AS hash")
+                $"MATCH (n:{label}) WHERE n.{P(target, "embeddingSpace")} = $space RETURN n.id AS id, n.{P(target, "embeddingInputHash")} AS hash")
             .WithParameters(new { space = space.ToString() })
             .WithConfig(new QueryConfig(database: _options.Neo4j.Database))
             .ExecuteAsync(ct);
@@ -165,13 +183,15 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
     {
         var label = VectorTargets.Neo4jLabel(target);
         var result = await driver.ExecutableQuery(
-                $"MATCH (n:{label}) WHERE n.embeddingSpace = $space RETURN n.id AS id, n.embedding AS vector ORDER BY id")
+                $"MATCH (n:{label}) WHERE n.{P(target, "embeddingSpace")} = $space RETURN n.id AS id, n.{P(target, "embedding")} AS vector ORDER BY id")
             .WithParameters(new { space = space.ToString() })
             .WithConfig(new QueryConfig(database: _options.Neo4j.Database))
             .ExecuteAsync(ct);
         return [.. result.Result.Select(r => new StoredVector(
             r["id"].As<string>(), [.. r["vector"].As<List<double>>().Select(x => (float)x)]))];
     }
+
+    private static string P(VectorTarget target, string name) => VectorTargets.Neo4jProperty(target, name);
 
     private async Task<string> ServerVersionAsync(CancellationToken ct)
     {

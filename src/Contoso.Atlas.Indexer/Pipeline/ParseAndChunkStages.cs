@@ -34,7 +34,7 @@ public sealed class ParseStage(IStageOutputStore outputs) : IIndexStage
 }
 
 /// <summary>Chapter 6's chunker, one output per document: its text units, keyed by content hash, ACL group and chunker settings.</summary>
-public sealed class ChunkStage(StructureAwareChunker chunker, IStageOutputStore outputs) : IIndexStage
+public sealed class ChunkStage(StructureAwareChunker chunker, IStageOutputStore outputs, QuarantineList? quarantine = null) : IIndexStage
 {
     public string Name => "chunk";
 
@@ -58,7 +58,9 @@ public sealed class ChunkStage(StructureAwareChunker chunker, IStageOutputStore 
             units.AddRange(chunked);
             run.Progress.Completed(Name);
         }
-        run.Units = units;
+        // Chapter 20: units an earlier run quarantined stay withdrawn.
+        var withdrawn = quarantine is null ? new HashSet<string>() : await quarantine.UnitIdsAsync(ct);
+        run.Units = withdrawn.Count == 0 ? units : [.. units.Where(u => !withdrawn.Contains(u.Id))];
     }
 }
 

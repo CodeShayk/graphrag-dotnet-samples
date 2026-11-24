@@ -313,6 +313,30 @@ public sealed class ResolutionTests
         Assert.False(GraphBuilder.ReadTwice(R("u1", 0), R("u3", 2), units, mentions));   // not adjacent
     }
 
+    [Fact]
+    public async Task GraphBuilder_SummarizesUnderEntityAndRelationshipScopes_SoErasureCanEvictTheReplies()
+    {
+        // Chapter 20: each summary call runs under CacheScope.Summary(entity id or "source|target|kind").
+        var units = new List<ExtractedUnit>
+        {
+            Unit("u1", 0, 0, "A\n\nx", "DOC-A", result: new([new("RouteOptimizer", "SERVICE", "Plans routes."), new("TelemetryIngest", "SERVICE", "Ingests.")],
+                [new("RouteOptimizer", "TelemetryIngest", "Reads telemetry.", 5)])),
+            Unit("u2", 0, 0, "B\n\nx", "DOC-B", result: new([new("RouteOptimizer", "SERVICE", "Optimizes delivery routes."), new("TelemetryIngest", "SERVICE", "Takes feeds.")],
+                [new("RouteOptimizer", "TelemetryIngest", "Calls it for positions.", 4)])),
+        };
+        var aliases = CorpusAliases();
+        var run = await new EntityResolver(new FakeEmbeddingGenerator(), new Adjudicator(new FakeChatClient(), AdjudicationPrompt.Load(PromptsDirectory)))
+            .ResolveAsync(units, aliases, new MergeLog(TimeProvider.System, []), new ResolutionThresholds(0.999, 0.998), new ResolutionOptions(), Ct);
+        var scopes = new List<string?>();
+        var chat = new FakeChatClient((_, _) => { lock (scopes) scopes.Add(Contoso.Atlas.Core.Llm.CacheScope.Current); return FakeChatClient.Text("Merged.", inputTokens: 300); });
+        await new GraphBuilder(Summarizer(chat)).BuildAsync(units, run.Mentions, aliases, Ct);
+        Assert.Contains(Contoso.Atlas.Core.Llm.CacheScope.Summary("service:route-optimizer"), scopes);
+        Assert.Contains(Contoso.Atlas.Core.Llm.CacheScope.Summary("service:telemetry-ingest"), scopes);
+        Assert.Contains(Contoso.Atlas.Core.Llm.CacheScope.Summary("service:route-optimizer|service:telemetry-ingest|"), scopes);
+        Assert.DoesNotContain(null, scopes);
+        Assert.Matches("^summary-[0-9a-f]{16}$", Contoso.Atlas.Core.Llm.CacheScope.Summary("vendor:x|vendor:y|OWNS"));
+    }
+
     private static ExtractedUnit Unit(string id, int index, int overlap, string text, string doc = "DOC-A", string acl = "eng-all",
         ExtractionResult? result = null, IReadOnlyList<ClaimRecord>? claims = null, DateOnly? date = null, IReadOnlyList<string>? flags = null) =>
         new(id, doc, index, overlap, acl, date, text, result ?? new([], []), claims ?? [], flags ?? []);
@@ -462,8 +486,11 @@ public sealed class ResolutionTests
         Assert.Equal((new DateOnly(2025, 7, 1), true, new DateOnly(2025, 3, 11)), (dana.ValidTo, dana.ValidToInferred, dana.ObservedFrom));
         var marcus = graph.Relationships.Single(r => r.Kind == "LEADS" && r.SourceId == "person:marcus-bell");
         Assert.Equal(new DateOnly(2025, 7, 1), marcus.ValidFrom);
-        var extracted = graph.Relationships.Single(r => r.Kind == "" && r.SourceId == "person:dana-whitfield");
-        Assert.Equal(("service:route-optimizer", 9.0), (extracted.TargetId, extracted.Weight));
+        // Chapter 20's PersonPolicy (Listing 20.5): an extracted relationship with a person endpoint is dropped at
+        // aggregation; only the dated roles (OWNS, LEADS, MEMBER_OF) survive, and people get no summarized profile.
+        Assert.DoesNotContain(graph.Relationships, r => r.Kind == "" && r.SourceId == "person:dana-whitfield");
+        Assert.Equal("", graph.Entities.Single(e => e.Id == "person:dana-whitfield").Description);
+        Assert.Equal("Merged description.", route.ScopedDescription);         // mixed: a second, eng-all-only description
         Assert.Equal(2, route.Degree);                                        // Dana (two kinds, one neighbour) and Marcus
     }
 }

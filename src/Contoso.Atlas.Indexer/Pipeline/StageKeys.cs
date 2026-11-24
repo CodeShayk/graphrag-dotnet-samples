@@ -21,7 +21,8 @@ public static class StageKeys
 
     public static string Chunk(Document document, RunKeyInputs v) =>
         $"{document.Id}-{Hash(document.Id, document.ContentHash, document.AclGroup, v.Run.Chunker,
-            v.Setting("Atlas:Chunking:Size"), v.Setting("Atlas:Chunking:Overlap"), Tokenizer)}";
+            v.Setting("Atlas:Chunking:Size"), v.Setting("Atlas:Chunking:Overlap"), Tokenizer,
+            v.Setting("Atlas:Chunking:StripHiddenBlocks"))}";   // Chapter 20: toggling the strip re-chunks
 
     public static string Extraction(TextUnit unit, RunKeyInputs v) =>
         $"{unit.Id}-{Hash(unit.Id, unit.ChunkerVersion, v.Prompt("extraction"), v.Prompt("gleaning"),

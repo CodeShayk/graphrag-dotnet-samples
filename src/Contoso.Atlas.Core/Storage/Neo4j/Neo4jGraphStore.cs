@@ -76,7 +76,8 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         UNWIND $rows AS row
         MERGE (e:Entity {id: row.id})
         SET e.name = row.name, e.type = row.type, e.description = row.description,
-            e.degree = row.degree, e.aclGroups = row.aclGroups, e.flags = row.flags
+            e.degree = row.degree, e.aclGroups = row.aclGroups, e.flags = row.flags,
+            e.scopedDescription = row.scopedDescription
         RETURN count(e) AS written
         """;
 
@@ -95,7 +96,8 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         MATCH (b:Entity {id: row.targetId})
         MERGE (a)-[r:RELATED {kind: row.kind}]->(b)
         SET r.description = row.description, r.weight = row.weight,
-            r.textUnitIds = row.textUnitIds,
+            r.textUnitIds = row.textUnitIds, r.aclGroups = row.aclGroups, r.scopedDescription = row.scopedDescription,
+            r.scopedWeight = row.scopedWeight,
             r.validFrom = date(row.validFrom), r.validTo = date(row.validTo)
         RETURN count(r) AS written
         """;
@@ -123,6 +125,7 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         {
             ["id"] = e.Id, ["name"] = e.Name, ["type"] = e.Type, ["description"] = e.Description,
             ["degree"] = e.Degree, ["aclGroups"] = e.AclGroups.ToArray(), ["flags"] = e.Flags.ToArray(),
+            ["scopedDescription"] = e.ScopedDescription,
         }, cancellationToken);
 
     public Task UpsertMentionsAsync(IReadOnlyList<MentionEdge> mentions, CancellationToken cancellationToken) =>
@@ -143,6 +146,7 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
                 ["sourceId"] = r.SourceId, ["targetId"] = r.TargetId, ["kind"] = r.Kind,
                 ["description"] = r.Description, ["weight"] = r.Weight,
                 ["textUnitIds"] = r.TextUnitIds.ToArray(),
+                ["aclGroups"] = r.AclGroups.ToArray(), ["scopedDescription"] = r.ScopedDescription, ["scopedWeight"] = r.ScopedWeight,
                 ["validFrom"] = r.ValidFrom?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 ["validTo"] = r.ValidTo?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
             }).ToList();
@@ -187,7 +191,7 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         UNWIND $ids AS id
         MATCH (e:Entity {id: id})
         RETURN e.id AS id, e.name AS name, e.type AS type, e.description AS description,
-               e.degree AS degree, e.aclGroups AS aclGroups, e.flags AS flags
+               e.degree AS degree, e.aclGroups AS aclGroups, e.flags AS flags, e.scopedDescription AS scopedDescription
         """;
 
     public const string RelationshipsTouchingCypher = """
@@ -196,7 +200,8 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         WITH DISTINCT r
         RETURN startNode(r).id AS sourceId, endNode(r).id AS targetId, r.kind AS kind,
                r.description AS description, r.weight AS weight, r.textUnitIds AS textUnitIds,
-               toString(r.validFrom) AS validFrom, toString(r.validTo) AS validTo
+               toString(r.validFrom) AS validFrom, toString(r.validTo) AS validTo,
+               coalesce(r.aclGroups, []) AS aclGroups, r.scopedDescription AS scopedDescription, r.scopedWeight AS scopedWeight
         """;
 
     // Listing 9.14
@@ -250,13 +255,25 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
     /// <summary>Reads an entity from a record with Listing 9.5's property names as columns.</summary>
     public static GraphEntity ReadEntity(IRecord r) => new(
         r["id"].As<string>(), r["name"].As<string>(), r["type"].As<string>(), r["description"].As<string>(),
-        r["degree"].As<int>(), r["aclGroups"].As<List<string>>(), r["flags"].As<List<string>>());
+        r["degree"].As<int>(), r["aclGroups"].As<List<string>>(), r["flags"].As<List<string>>())
+    {
+        ScopedDescription = r.Keys.Contains("scopedDescription") ? r["scopedDescription"] as string : null,
+    };
 
     /// <summary>Reads a relationship whose dates were returned with toString(date).</summary>
     public static GraphRelationship ReadRelationship(IRecord r) => new(
         r["sourceId"].As<string>(), r["targetId"].As<string>(), r["kind"].As<string>(), r["description"].As<string>(),
         r["weight"].As<double>(), r["textUnitIds"].As<List<string>>(),
-        ParseDate(r["validFrom"].As<string?>()), ParseDate(r["validTo"].As<string?>()));
+        ParseDate(r["validFrom"].As<string?>()), ParseDate(r["validTo"].As<string?>()))
+    {
+        AclGroups = Strings(r, "aclGroups"),
+        ScopedDescription = r.Keys.Contains("scopedDescription") ? r["scopedDescription"] as string : null,
+        ScopedWeight = r.Keys.Contains("scopedWeight") && r["scopedWeight"] is double w ? w : null,
+    };
+
+    /// <summary>A list property that older nodes and edges may lack (read as empty).</summary>
+    public static IReadOnlyList<string> Strings(IRecord r, string key) =>
+        r.Keys.Contains(key) && r[key] is IEnumerable<object> values ? [.. values.Select(v => v.ToString()!)] : [];
 
     public static DateOnly? ParseDate(string? value) =>
         value is null ? null : DateOnly.ParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -374,7 +391,8 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         SET r.level = row.level, r.title = row.title, r.findings = row.findingsJson,
             r.summary = row.summary, r.impact = row.impact, r.impactExplanation = row.impactExplanation,
             r.sourceDocumentIds = row.sourceDocumentIds, r.aclGroups = row.aclGroups, r.flags = row.flags,
-            r.membershipHash = row.membershipHash, r.promptVersion = row.promptVersion
+            r.membershipHash = row.membershipHash, r.promptVersion = row.promptVersion,
+            r.scopedVariant = row.scopedVariantJson
         MERGE (c)-[:HAS_REPORT]->(r)
         RETURN count(r) AS written
         """;
@@ -387,6 +405,7 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
             ["findingsJson"] = FindingsJson.Serialize(r.Findings),
             ["sourceDocumentIds"] = r.SourceDocumentIds.ToArray(), ["aclGroups"] = r.AclGroups.ToArray(),
             ["flags"] = r.Flags.ToArray(), ["membershipHash"] = r.MembershipHash, ["promptVersion"] = r.PromptVersion,
+            ["scopedVariantJson"] = FindingsJson.SerializeVariant(r.ScopedVariant),
         }, cancellationToken);
 
     // ---------------------------------------------------------------- orphans (Chapter 13, Listing 13.10)

@@ -55,13 +55,14 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
         """;
 
     public const string UpsertEntitiesSql = """
-        INSERT INTO entities (id, name, type, description, degree, acl_groups, flags)
-        SELECT DISTINCT ON (id) id, name, type, description, degree, acl_groups, flags
+        INSERT INTO entities (id, name, type, description, degree, acl_groups, flags, scoped_description)
+        SELECT DISTINCT ON (id) id, name, type, description, degree, acl_groups, flags, scoped_description
         FROM entities_stage
         ORDER BY id
         ON CONFLICT (id) DO UPDATE SET
             name = EXCLUDED.name, type = EXCLUDED.type, description = EXCLUDED.description,
-            degree = EXCLUDED.degree, acl_groups = EXCLUDED.acl_groups, flags = EXCLUDED.flags;
+            degree = EXCLUDED.degree, acl_groups = EXCLUDED.acl_groups, flags = EXCLUDED.flags,
+            scoped_description = EXCLUDED.scoped_description;
         """;
 
     public const string UpsertMentionsSql = """
@@ -73,9 +74,9 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
     // Listing 9.10
     public const string UpsertRelationshipsSql = """
         INSERT INTO relationships
-            (source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to)
+            (source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to, acl_groups, scoped_description, scoped_weight)
         SELECT DISTINCT ON (source_id, target_id, kind)
-               source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to
+               source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to, acl_groups, scoped_description, scoped_weight
         FROM relationships_stage
         ORDER BY source_id, target_id, kind
         ON CONFLICT (source_id, target_id, kind) DO UPDATE SET
@@ -83,7 +84,10 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
             weight        = EXCLUDED.weight,                 -- assigned, never added
             text_unit_ids = EXCLUDED.text_unit_ids,
             valid_from    = EXCLUDED.valid_from,
-            valid_to      = EXCLUDED.valid_to;
+            valid_to      = EXCLUDED.valid_to,
+            acl_groups    = EXCLUDED.acl_groups,
+            scoped_description = EXCLUDED.scoped_description,
+            scoped_weight = EXCLUDED.scoped_weight;
         """;
 
     public Task UpsertDocumentsAsync(IReadOnlyList<Document> documents, CancellationToken cancellationToken) =>
@@ -120,7 +124,7 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
             }, cancellationToken);
 
     public Task UpsertEntitiesAsync(IReadOnlyList<GraphEntity> entities, CancellationToken cancellationToken) =>
-        StageAsync(entities, "entities", "id, name, type, description, degree, acl_groups, flags",
+        StageAsync(entities, "entities", "id, name, type, description, degree, acl_groups, flags, scoped_description",
             UpsertEntitiesSql, async (copy, e, ct) =>
             {
                 await copy.WriteAsync(e.Id, NpgsqlDbType.Text, ct);
@@ -130,6 +134,7 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
                 await copy.WriteAsync(e.Degree, NpgsqlDbType.Integer, ct);
                 await copy.WriteAsync(e.AclGroups.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, ct);
                 await copy.WriteAsync(e.Flags.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, ct);
+                await WriteTextAsync(copy, e.ScopedDescription, ct);
             }, cancellationToken);
 
     public Task UpsertMentionsAsync(IReadOnlyList<MentionEdge> mentions, CancellationToken cancellationToken) =>
@@ -154,7 +159,7 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
 
             await using (var copy = await conn.BeginBinaryImportAsync(
                 "COPY relationships_stage (source_id, target_id, kind, description, weight, " +
-                "text_unit_ids, valid_from, valid_to) FROM STDIN (FORMAT BINARY)", cancellationToken))
+                "text_unit_ids, valid_from, valid_to, acl_groups, scoped_description, scoped_weight) FROM STDIN (FORMAT BINARY)", cancellationToken))
             {
                 foreach (var r in batch)
                 {
@@ -167,6 +172,10 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
                     await copy.WriteAsync(r.TextUnitIds.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, cancellationToken);
                     await WriteDateAsync(copy, r.ValidFrom, cancellationToken);
                     await WriteDateAsync(copy, r.ValidTo, cancellationToken);
+                    await copy.WriteAsync(r.AclGroups.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, cancellationToken);
+                    await WriteTextAsync(copy, r.ScopedDescription, cancellationToken);
+                    if (r.ScopedWeight is { } sw) await copy.WriteAsync(sw, NpgsqlDbType.Double, cancellationToken);
+                    else await copy.WriteNullAsync(cancellationToken);
                 }
                 await copy.CompleteAsync(cancellationToken);   // without this, disposing the importer cancels the COPY
             }
@@ -216,12 +225,12 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
     // ---------------------------------------------------------------- reads
 
     public const string EntitiesByIdSql = """
-        SELECT id, name, type, description, degree, acl_groups, flags
+        SELECT id, name, type, description, degree, acl_groups, flags, scoped_description
         FROM entities WHERE id = ANY (@ids) ORDER BY id;
         """;
 
     public const string RelationshipsTouchingSql = """
-        SELECT source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to
+        SELECT source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to, acl_groups, scoped_description, scoped_weight
         FROM relationships
         WHERE source_id = ANY (@ids) OR target_id = ANY (@ids)
         ORDER BY source_id, target_id, kind;
@@ -281,14 +290,28 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
     /// <summary>Reads id, name, type, description, degree, acl_groups, flags (in that column order).</summary>
     public static GraphEntity ReadEntity(NpgsqlDataReader reader) => new(
         reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetInt32(4),
-        reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string[]>(6));
+        reader.GetFieldValue<string[]>(5), reader.GetFieldValue<string[]>(6))
+    {
+        ScopedDescription = reader.FieldCount > 7 && !reader.IsDBNull(7) ? reader.GetString(7) : null,   // Chapter 20
+    };
 
     /// <summary>Reads source_id, target_id, kind, description, weight, text_unit_ids, valid_from, valid_to.</summary>
     public static GraphRelationship ReadRelationship(NpgsqlDataReader reader) => new(
         reader.GetString(0), reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetDouble(4),
         reader.GetFieldValue<string[]>(5),
         reader.IsDBNull(6) ? null : reader.GetFieldValue<DateOnly>(6),
-        reader.IsDBNull(7) ? null : reader.GetFieldValue<DateOnly>(7));
+        reader.IsDBNull(7) ? null : reader.GetFieldValue<DateOnly>(7))
+    {
+        AclGroups = reader.FieldCount > 8 ? reader.GetFieldValue<string[]>(8) : [],                         // Chapter 20
+        ScopedDescription = reader.FieldCount > 9 && !reader.IsDBNull(9) ? reader.GetString(9) : null,
+        ScopedWeight = reader.FieldCount > 10 && !reader.IsDBNull(10) ? reader.GetDouble(10) : null,
+    };
+
+    private static async Task WriteTextAsync(NpgsqlBinaryImporter copy, string? value, CancellationToken ct)
+    {
+        if (value is null) await copy.WriteNullAsync(ct);
+        else await copy.WriteAsync(value, NpgsqlDbType.Text, ct);
+    }
 
     // ---------------------------------------------------------------- deletion (Appendix C, Listing C.10)
 
@@ -418,9 +441,9 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
 
     public const string UpsertCommunityReportsSql = """
         INSERT INTO community_reports (community_id, level, findings, source_document_ids, acl_groups, flags,
-                                       title, summary, impact, impact_explanation, membership_hash, prompt_version)
+                                       title, summary, impact, impact_explanation, membership_hash, prompt_version, scoped_variant)
         SELECT DISTINCT ON (community_id) community_id, level, findings, source_document_ids, acl_groups, flags,
-               title, summary, impact, impact_explanation, membership_hash, prompt_version
+               title, summary, impact, impact_explanation, membership_hash, prompt_version, scoped_variant
         FROM community_reports_stage
         ORDER BY community_id
         ON CONFLICT (community_id) DO UPDATE SET
@@ -428,14 +451,14 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
             source_document_ids = EXCLUDED.source_document_ids, acl_groups = EXCLUDED.acl_groups,
             flags = EXCLUDED.flags, title = EXCLUDED.title, summary = EXCLUDED.summary, impact = EXCLUDED.impact,
             impact_explanation = EXCLUDED.impact_explanation, membership_hash = EXCLUDED.membership_hash,
-            prompt_version = EXCLUDED.prompt_version;
+            prompt_version = EXCLUDED.prompt_version, scoped_variant = EXCLUDED.scoped_variant;
         """;
 
     /// <summary>Chapter 9's staging pattern; the embedding columns are left to Chapter 10's vector index.</summary>
     public Task UpsertCommunityReportsAsync(IReadOnlyList<CommunityReport> reports, CancellationToken cancellationToken) =>
         StageAsync(reports, "community_reports",
             "community_id, level, findings, source_document_ids, acl_groups, flags, title, summary, impact, " +
-            "impact_explanation, membership_hash, prompt_version",
+            "impact_explanation, membership_hash, prompt_version, scoped_variant",
             UpsertCommunityReportsSql, async (copy, r, ct) =>
             {
                 await copy.WriteAsync(r.CommunityId, NpgsqlDbType.Text, ct);
@@ -450,6 +473,8 @@ public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOpt
                 await copy.WriteAsync(r.ImpactExplanation, NpgsqlDbType.Text, ct);
                 await copy.WriteAsync(r.MembershipHash, NpgsqlDbType.Text, ct);
                 await copy.WriteAsync(r.PromptVersion, NpgsqlDbType.Text, ct);
+                if (FindingsJson.SerializeVariant(r.ScopedVariant) is { } variant) await copy.WriteAsync(variant, NpgsqlDbType.Jsonb, ct);
+                else await copy.WriteNullAsync(ct);
             }, cancellationToken);
 
     // ---------------------------------------------------------------- orphans (Chapter 13, Listing 13.11)

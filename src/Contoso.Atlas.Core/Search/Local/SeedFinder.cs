@@ -42,13 +42,20 @@ public sealed class SeedFinder(
     /// The same steps with a question vector the caller already has (LocalSearch embeds once and reuses the vector for
     /// the text-unit pool; DRIFT embeds each follow-up for its repeat check).
     /// </summary>
-    public async Task<SeedResult> FindAsync(string question, ReadOnlyMemory<float> q, CancellationToken ct)
+    public async Task<SeedResult> FindAsync(string question, ReadOnlyMemory<float> q, CancellationToken ct, bool scoped = false)
     {
         LocalSearchOptions o = options.Value.Search.Local;
         await EmbeddingSpaceGuard.EnsureSingleSpaceAsync(vectors, VectorTarget.Entities, space, ct);
         var similarity = new Dictionary<string, double>(StringComparer.Ordinal);
         await foreach (VectorHit hit in vectors.SearchAsync(VectorTarget.Entities, q, o.SimilarityPool, ct))
             similarity[hit.Id] = hit.Similarity;
+        // Chapter 20: an eng-all caller matches a mixed entity through its scoped embedding, never the full one.
+        if (scoped && (await vectors.GetSpacesAsync(VectorTarget.ScopedEntities, ct)).Count > 0)
+        {
+            await EmbeddingSpaceGuard.EnsureSingleSpaceAsync(vectors, VectorTarget.ScopedEntities, space, ct);
+            await foreach (VectorHit hit in vectors.SearchAsync(VectorTarget.ScopedEntities, q, o.SimilarityPool, ct))
+                similarity[hit.Id] = hit.Similarity;
+        }
         List<SeedEntity> seeds = aliases.CandidatesIn(question)
             .Select(c => new SeedEntity(c.EntityId, similarity.GetValueOrDefault(c.EntityId), $"alias:{c.Surface}"))
             .Concat(similarity.OrderByDescending(p => p.Value).Take(o.TopKEntities)

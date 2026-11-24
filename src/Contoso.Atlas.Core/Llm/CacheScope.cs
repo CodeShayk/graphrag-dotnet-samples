@@ -12,6 +12,15 @@ public static class CacheScope
 
     public static string? Current => Scope.Value;
 
+    /// <summary>
+    /// Chapter 20: the scope summarization runs under, one per entity id or relationship key ("source|target|kind"):
+    /// "summary-" and the first 16 hex characters of the key's SHA-256, a safe file name. Erasure evicts the summary
+    /// scopes of everything an erased text unit supported, so a summary that restated the document goes too.
+    /// </summary>
+    public static string Summary(string entityIdOrRelationshipKey) =>
+        "summary-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(entityIdOrRelationshipKey)))[..16];
+
     public static IDisposable Begin(string scope)
     {
         var previous = Scope.Value;

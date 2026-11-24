@@ -25,6 +25,8 @@ public sealed class IncrementalUpdate(IStageOutputStore outputs, IGraphStore sto
         // 2. Chunk and extract only added and changed documents; unchanged text hits the cache.
         IReadOnlyList<Document> touched = [.. diff.Added, .. diff.Changed];
         await stages.ChunkAndExtractAsync(touched, run, ct);
+        // Chapter 20: a changed document's superseded units lose their replies and outputs, as an erased one's do.
+        await erasure.EvictSupersededAsync(diff.Changed.ToDictionary(d => d.Id, d => StageKeys.Chunk(d, run.Versions), StringComparer.Ordinal), ct);
 
         // 3. Resolve from the extractions of every current text unit; compare with the previous graph.
         ResolvedGraph before = await outputs.GetAsync<ResolvedGraph>("resolve", run.Previous.ResolveKey, ct)
@@ -129,7 +131,11 @@ public sealed record ReportChanges(IReadOnlyList<string> Reused, IReadOnlyList<s
     IReadOnlyList<string> Retired, IReadOnlyList<string> Quarantined);
 
 /// <summary>What erasing one deleted document removed: its units, stage outputs and scoped cache entries.</summary>
-public sealed record ErasureRecord(string DocumentId, IReadOnlyList<string> TextUnitIds, int StageOutputs, int CacheEntries);
+public sealed record ErasureRecord(string DocumentId, IReadOnlyList<string> TextUnitIds, int StageOutputs, int CacheEntries)
+{
+    /// <summary>Chapter 20: cache scope entries still recorded under the unit ids after eviction (should be 0).</summary>
+    public int ResidualCacheEntries { get; init; }
+}
 
 /// <summary>
 /// An update's account of itself, saved as the "changes" output under the run id: the corpus diff, the graph changes,
@@ -143,6 +149,9 @@ public sealed class RunChanges
     public List<LevelAgreement> Communities { get; set; } = [];
     public ReportChanges? Reports { get; set; }
     public List<ErasureRecord> Erased { get; set; } = [];
+
+    /// <summary>Chapter 20: the superseded units of changed documents and what their eviction removed.</summary>
+    public List<ErasureRecord> Superseded { get; set; } = [];
 
     public void Record(GraphChanges changes, DeletionResult removed)
     {
@@ -162,16 +171,28 @@ public sealed record CorpusDiffSummary(IReadOnlyList<string> Added, IReadOnlyLis
 /// <summary>
 /// Removes everything a deleted document produced outside the graph store: its parse and chunk outputs, the extraction
 /// outputs of its text units, and the response-cache entries recorded under those unit ids (Section 13.3's scopes).
-/// Cached summary and report replies that restated the document stay until the cache is pruned.
+/// Chapter 20 extends it in two ways. Erasure also evicts the summary replies of every entity and relationship the
+/// erased units supported (CacheScope.Summary scopes) and the report replies of every community that contained those
+/// entities (community-id scopes), because those replies restate the document. And an update evicts the superseded
+/// units of a changed document the same way (EvictSupersededAsync), so WIKI-0457's old units don't keep their replies.
 /// </summary>
-public sealed class ErasureCascade(FileStageOutputStore outputs, FileDistributedCache cache, IndexRunContextAccessor current)
+public sealed class ErasureCascade(FileStageOutputStore outputs, FileDistributedCache cache, IndexRunContextAccessor current,
+    ErasureLog? log = null)
 {
     public async Task EvictAsync(IReadOnlyList<string> documentIds, CancellationToken ct)
+    {
+        var (graph, communities) = await PreviousArtifactsAsync(ct);
+        await EvictAsync(documentIds, graph, communities, ct);
+    }
+
+    /// <summary>The erasure with the graph and communities the erased units fed (the previous run's, during an update).</summary>
+    public async Task EvictAsync(IReadOnlyList<string> documentIds, ResolvedGraph? graph, IReadOnlyList<GraphCommunity>? communities,
+        CancellationToken ct)
     {
         foreach (var documentId in documentIds)
         {
             var unitIds = new SortedSet<string>(StringComparer.Ordinal);
-            int removed = 0, entries = 0;
+            int removed = 0;
             foreach (var key in outputs.KeysWithPrefix("chunk", documentId + "-"))
             {
                 foreach (var unit in await outputs.GetAsync<List<Core.Chunking.TextUnit>>("chunk", key, ct) ?? [])
@@ -184,20 +205,92 @@ public sealed class ErasureCascade(FileStageOutputStore outputs, FileDistributed
                 await outputs.RemoveAsync("parse", key, ct);
                 removed++;
             }
-            foreach (var unitId in unitIds)
+            var (stageOutputs, entries, residual) = await EvictUnitsAsync([.. unitIds], graph, communities, ct);
+            var record = new ErasureRecord(documentId, [.. unitIds], removed + stageOutputs, entries)
             {
-                foreach (var key in outputs.KeysWithPrefix("extract", unitId + "-"))
-                {
-                    await outputs.RemoveAsync("extract", key, ct);
-                    removed++;
-                }
-                entries += cache.EvictScope(unitId);
-            }
-            var record = new ErasureRecord(documentId, [.. unitIds], removed, entries);
+                ResidualCacheEntries = residual,                                          // Chapter 20: the run record keeps it
+            };
+            if (log is not null) await log.AppendAsync(documentId, [.. unitIds], current.Current?.RunId ?? "", ct);   // Chapter 20
             await outputs.PutAsync("erasure", documentId, record, ct);
             if (current.Current is { } run && run.Changes.Erased.All(e => e.DocumentId != documentId))
                 run.Changes.Erased.Add(record);
         }
+    }
+
+    /// <summary>
+    /// Chapter 20: a changed document's units that its new version no longer has (superseded) lose their extraction
+    /// outputs, their cached replies and the summary and report replies they fed; its old chunk outputs go too.
+    /// <paramref name="currentKeys"/> maps each changed document id to its new chunk key.
+    /// </summary>
+    public async Task<IReadOnlyList<ErasureRecord>> EvictSupersededAsync(IReadOnlyDictionary<string, string> currentKeys,
+        CancellationToken ct)
+    {
+        var (graph, communities) = await PreviousArtifactsAsync(ct);
+        var records = new List<ErasureRecord>();
+        foreach (var (documentId, currentKey) in currentKeys)
+        {
+            var kept = (await outputs.GetAsync<List<Core.Chunking.TextUnit>>("chunk", currentKey, ct) ?? [])
+                .Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
+            var superseded = new SortedSet<string>(StringComparer.Ordinal);
+            int removed = 0;
+            foreach (var key in outputs.KeysWithPrefix("chunk", documentId + "-").Where(k => k != currentKey))
+            {
+                foreach (var unit in await outputs.GetAsync<List<Core.Chunking.TextUnit>>("chunk", key, ct) ?? [])
+                    if (!kept.Contains(unit.Id)) superseded.Add(unit.Id);
+                await outputs.RemoveAsync("chunk", key, ct);
+                removed++;
+            }
+            if (superseded.Count == 0 && removed == 0) continue;
+            var (stageOutputs, entries, residual) = await EvictUnitsAsync([.. superseded], graph, communities, ct);
+            var record = new ErasureRecord(documentId, [.. superseded], removed + stageOutputs, entries) { ResidualCacheEntries = residual };
+            records.Add(record);
+            if (current.Current is { } run) run.Changes.Superseded.Add(record);
+        }
+        return records;
+    }
+
+    /// <summary>
+    /// The units' extraction outputs and unit scopes, then the summary scopes of the entities and relationships they
+    /// supported and the community scopes above those entities. Returns the outputs and entries removed and the entries
+    /// still recorded under any of those scopes afterwards (should be 0).
+    /// </summary>
+    public async Task<(int Outputs, int Entries, int Residual)> EvictUnitsAsync(IReadOnlyList<string> unitIds, ResolvedGraph? graph,
+        IReadOnlyList<GraphCommunity>? communities, CancellationToken ct)
+    {
+        int removed = 0, entries = 0;
+        var scopes = DerivedScopes(unitIds, graph, communities);
+        foreach (var unitId in unitIds)
+            foreach (var key in outputs.KeysWithPrefix("extract", unitId + "-"))
+            {
+                await outputs.RemoveAsync("extract", key, ct);
+                removed++;
+            }
+        foreach (var scope in scopes) entries += cache.EvictScope(scope);
+        return (removed, entries, scopes.Sum(s => cache.KeysInScope(s).Count));
+    }
+
+    /// <summary>Every cache scope an erased unit's text can be restated under: the unit, summaries, community reports.</summary>
+    public static IReadOnlyList<string> DerivedScopes(IReadOnlyCollection<string> unitIds, ResolvedGraph? graph,
+        IReadOnlyList<GraphCommunity>? communities)
+    {
+        var units = unitIds.ToHashSet(StringComparer.Ordinal);
+        var scopes = new List<string>(unitIds);
+        if (graph is null) return scopes;
+        var entities = graph.Entities.Where(e => e.TextUnitIds.Any(units.Contains)).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        scopes.AddRange(entities.Select(CacheScope.Summary));
+        scopes.AddRange(graph.Relationships.Where(r => r.TextUnitIds.Any(units.Contains))
+            .Select(r => CacheScope.Summary($"{r.SourceId}|{r.TargetId}|{r.Kind}")));
+        scopes.AddRange((communities ?? []).Where(c => c.EntityIds.Any(entities.Contains)).Select(c => c.Id));
+        return [.. scopes.Distinct(StringComparer.Ordinal)];
+    }
+
+    /// <summary>The graph and communities of the run the current update starts from, when there is one.</summary>
+    private async Task<(ResolvedGraph? Graph, IReadOnlyList<GraphCommunity>? Communities)> PreviousArtifactsAsync(CancellationToken ct)
+    {
+        if (current.Current?.Previous is not { RunId: not null } previous) return (null, null);
+        var graph = previous.ResolveKey.Length == 0 ? null : await outputs.GetAsync<ResolvedGraph>("resolve", previous.ResolveKey, ct);
+        var communities = previous.ClusterKey.Length == 0 ? null : await outputs.GetAsync<List<GraphCommunity>>("cluster", previous.ClusterKey, ct);
+        return (graph, communities);
     }
 }
 
