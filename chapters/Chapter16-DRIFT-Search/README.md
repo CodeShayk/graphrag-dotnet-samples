@@ -35,7 +35,6 @@ Listing 16.4's depth lab, three depths and three seeds:
 ```bash
 for seed in 42 7 11; do
   for depth in 1 2 3; do
-    Atlas__Indexing__CachePath=scratch/ch16-$seed-$depth \
     Atlas__Llm__answering__Seed=$seed \
       dotnet run --project chapters/Chapter16-DRIFT-Search -- ask --question q7 --depth $depth
   done
@@ -45,18 +44,17 @@ done
 ```powershell
 foreach ($seed in 42, 7, 11) {
   foreach ($depth in 1, 2, 3) {
-    $env:Atlas__Indexing__CachePath = "scratch/ch16-$seed-$depth"
     $env:Atlas__Llm__answering__Seed = "$seed"
     dotnet run --project chapters/Chapter16-DRIFT-Search -- ask --question q7 --depth $depth
   }
 }
-Remove-Item Env:Atlas__Indexing__CachePath, Env:Atlas__Llm__answering__Seed
+Remove-Item Env:Atlas__Llm__answering__Seed
 ```
 
 `--depth` overrides `Atlas:Search:Drift:Depth`; `Atlas__Llm__answering__Seed` binds to the answering client's
-`LlmClientSettings.Seed`. `Atlas:Indexing:CachePath` (resolved against the repository root; `scratch/` is
-git-ignored) is the file cache of the extraction client only: answering calls never reach disk and use Chapter 4's
-in-memory cache, which every `dotnet run` starts empty, so each run of the loop is cold either way. The lab prints
+`LlmClientSettings.Seed`. The loop sets no cache path: `Atlas:Indexing:CachePath` is the file cache of the
+extraction client only, and answering calls use Chapter 4's in-memory cache, which every `dotnet run` starts empty,
+so every run starts cold. The lab prints
 both facts, and says when the answering client runs at temperature 0, where the seed changes nothing.
 
 Each run prints the primer answers, every follow-up with what happened to it (asked, repeat, not asked because the

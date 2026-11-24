@@ -26,6 +26,7 @@ public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOpti
         "CREATE INDEX entity_type IF NOT EXISTS FOR (e:Entity) ON (e.type)",
         "CREATE CONSTRAINT community_id IF NOT EXISTS FOR (c:Community) REQUIRE c.id IS UNIQUE",   // Chapter 11
         "CREATE CONSTRAINT community_report_id IF NOT EXISTS FOR (r:CommunityReport) REQUIRE r.id IS UNIQUE",   // Chapter 12
+        FullTextIndexCypher,                                                                                   // Chapter 17
     ];
 
     /// <summary>The schema statements, in the order EnsureSchemaAsync runs them.</summary>

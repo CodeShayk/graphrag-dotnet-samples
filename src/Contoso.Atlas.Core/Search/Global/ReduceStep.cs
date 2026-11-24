@@ -44,6 +44,10 @@ public sealed class FindingCitationResolver(IGraphStore store)
     }
 }
 
+/// <summary>Chapter 17: the reduce prompt for a set of points, its P handles and the row each handle names.</summary>
+public sealed record ReducePrepared(IReadOnlyList<ChatMessage> Messages, IReadOnlyDictionary<string, MapPoint> Handles,
+    IReadOnlyDictionary<string, string> Rows, string RowsText, int Cut, int EstimatedTokens);
+
 /// <summary>Listing 15.5: sort the surviving points, fill the reduce budget lowest-score-last, answer and resolve citations.</summary>
 public sealed partial class ReduceStep(
     [FromKeyedServices("answering")] IChatClient answering, GlobalPrompts prompts, TruncationProbe probe,
@@ -52,15 +56,19 @@ public sealed partial class ReduceStep(
     private const int LoadedContext = 16384;
 
     /// <summary>The map step's options with room for the 400-word answer.</summary>
-    private ChatOptions ReduceOptions => new() { MaxOutputTokens = options.Value.ReduceReserveTokens };
+    public ChatOptions ReduceOptions => new() { MaxOutputTokens = options.Value.ReduceReserveTokens };
 
     public Task<GlobalAnswer> ReduceAsync(string question, IReadOnlyList<MapPoint> points, int budget, CancellationToken ct) =>
         ReduceAsync(question, points, budget, rebuilt: false, ct);
 
-    private async Task<GlobalAnswer> ReduceAsync(
-        string question, IReadOnlyList<MapPoint> points, int budget, bool rebuilt, CancellationToken ct)
+    /// <summary>
+    /// Chapter 17: the reduce input without the call: P rows by score, lowest scores cut first, and the handle map; null
+    /// when no point fits (the answer is the refusal line).
+    /// </summary>
+    public ReducePrepared? Prepare(string question, IReadOnlyList<MapPoint> points, int budget)
     {
         var handles = new Dictionary<string, MapPoint>();
+        var rowText = new Dictionary<string, string>(StringComparer.Ordinal);
         var rows = new StringBuilder();
         int used = 0;
         foreach (MapPoint point in points.OrderByDescending(p => p.Score)
@@ -71,29 +79,43 @@ public sealed partial class ReduceStep(
             int cost = tokens.Count(row);
             if (used + cost > budget) break;                     // lowest scores are cut first
             handles[handle] = point;
+            rowText[handle] = row.TrimEnd('\n');
             rows.Append(row);
             used += cost;
         }
-        int cut = points.Count - handles.Count;
-        if (handles.Count == 0) return GlobalAnswer.NotFound(question, points.Count);
-
+        if (handles.Count == 0) return null;
         var messages = prompts.RenderReduce(rows.ToString(), question);
+        return new ReducePrepared(messages, handles, rowText, rows.ToString(), points.Count - handles.Count,
+            tokens.Count(messages[0].Text));
+    }
+
+    /// <summary>Chapter 17: citations for an answer the reduce prompt produced, through the findings its P handles carry.</summary>
+    public async Task<GlobalAnswer> ResolveAsync(string question, string text, ReducePrepared prepared, int points, CancellationToken ct)
+    {
+        List<string> cited = [.. Handle().Matches(text).Select(m => m.Groups["h"].Value).Distinct()];
+        List<FindingRef> findings = [.. cited.Where(prepared.Handles.ContainsKey)
+                                             .SelectMany(h => prepared.Handles[h].Findings).Distinct()];
+        if (findings.Count == 0) return GlobalAnswer.NotFound(question, points);
+
+        IReadOnlyList<Citation> citations = await findingCitations.ResolveAsync(findings, ct);
+        return new GlobalAnswer(StripUnsupplied(text, prepared.Handles), citations,
+                                prepared.Cut, Unsupplied: cited.Count(h => !prepared.Handles.ContainsKey(h)));
+    }
+
+    private async Task<GlobalAnswer> ReduceAsync(
+        string question, IReadOnlyList<MapPoint> points, int budget, bool rebuilt, CancellationToken ct)
+    {
+        if (Prepare(question, points, budget) is not { } prepared) return GlobalAnswer.NotFound(question, points.Count);
+
         ChatResponse response = await answering.GetResponseAsync(
-            messages, ReduceOptions, ct);
+            prepared.Messages, ReduceOptions, ct);
         // probe check; on a suspect verdict, rebuild once at three-quarters of the budget
-        var verdict = probe.Check(tokens.Count(messages[0].Text), response.Usage?.InputTokenCount, LoadedContext);
+        var verdict = probe.Check(prepared.EstimatedTokens, response.Usage?.InputTokenCount, LoadedContext);
         if (verdict.Suspect)
             return rebuilt
                 ? GlobalAnswer.NotFound(question, points.Count) with { ProbeFailure = verdict.Reason }
                 : await ReduceAsync(question, points, budget * 3 / 4, rebuilt: true, ct);
-        List<string> cited = [.. Handle().Matches(response.Text).Select(m => m.Groups["h"].Value).Distinct()];
-        List<FindingRef> findings = [.. cited.Where(handles.ContainsKey)
-                                             .SelectMany(h => handles[h].Findings).Distinct()];
-        if (findings.Count == 0) return GlobalAnswer.NotFound(question, points.Count);
-
-        IReadOnlyList<Citation> citations = await findingCitations.ResolveAsync(findings, ct);
-        return new GlobalAnswer(StripUnsupplied(response.Text, handles), citations,
-                                cut, Unsupplied: cited.Count(h => !handles.ContainsKey(h)));
+        return await ResolveAsync(question, response.Text, prepared, points.Count, ct);
     }
 
     /// <summary>

@@ -65,7 +65,7 @@ public sealed partial class DriftLocalStep(
         string knownSoFar, CancellationToken ct)
     {
         var seedResult = await seeds.FindAsync(followUp.Text, vector, ct);
-        var candidates = await local.GatherAsync(seedResult, vector, AccessScopes.Operator, ct);   // operator-only until Chapter 20
+        var candidates = await local.GatherAsync(followUp.Text, seedResult, vector, AccessScopes.Operator, ct);   // operator-only until Chapter 20; fused from Chapter 17
         var extra = DriftLocalPrompt.Extra(originalQuestion, knownSoFar);
         var budget = LocalBudget.For(Options(), LoadedContext, atlas.Value.Search.TokenizerRatio,
             FixedTokens(originalQuestion, followUp.Text, knownSoFar));

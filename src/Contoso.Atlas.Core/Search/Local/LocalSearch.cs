@@ -3,6 +3,7 @@ using Contoso.Atlas.Core.Configuration;
 using Contoso.Atlas.Core.Embeddings;
 using Contoso.Atlas.Core.Llm;
 using Contoso.Atlas.Core.Resolution;
+using Contoso.Atlas.Core.Search.Hybrid;
 using Contoso.Atlas.Core.Storage;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
@@ -39,15 +40,21 @@ public static class AccessScopes
 /// until Chapter 20.
 /// </summary>
 public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander, IGraphStore store, IVectorIndex vectors,
-    LocalContextBuilder builder, LocalPrompt prompt, LocalAnswerer answerer, TokenCounter tokens, IOptions<AtlasOptions> options)
+    LocalContextBuilder builder, LocalPrompt prompt, LocalAnswerer answerer, TokenCounter tokens, IOptions<AtlasOptions> options,
+    HybridRetriever? hybrid = null)
 {
     public const int LoadedContext = 16384;   // atlas-qwen3-16k
+
+    /// <summary>Chapter 17: true when the hybrid legs (AddAtlasHybridSearch) fill the text-unit pool.</summary>
+    public bool UsesHybrid => hybrid is not null;
+
+    public LocalPrompt Prompt => prompt;
 
     public async Task<LocalSearchResult> AskAsync(string question, IReadOnlySet<string> accessScope, CancellationToken ct)
     {
         var vector = await seeds.EmbedAsync(question, ct);
         var seedResult = await seeds.FindAsync(question, vector, ct);
-        var candidates = await GatherAsync(seedResult, vector, accessScope, ct);
+        var candidates = await GatherAsync(question, seedResult, vector, accessScope, ct);
         int fixedTokens = prompt.FixedTokens(tokens, question);
         var budget = LocalBudget.For(options.Value.Search.Local, LoadedContext, options.Value.Search.TokenizerRatio, fixedTokens);
 
@@ -64,7 +71,36 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
         return new LocalSearchResult(question, seedResult, candidates, context, answer, fixedTokens, rebuilt);
     }
 
-    /// <summary>Expands the seeds and gathers the three ranked pools for a question vector.</summary>
+    /// <summary>
+    /// Chapter 17: everything before the answering call (seeds, pools, budget), so the ask service can answer in one
+    /// call, gate the result, or stream it (Chapter 19). The context is built from it with <see cref="Build"/>.
+    /// </summary>
+    public async Task<LocalPrepared> PrepareAsync(string question, IReadOnlySet<string> accessScope, CancellationToken ct)
+    {
+        var vector = await seeds.EmbedAsync(question, ct);
+        var seedResult = await seeds.FindAsync(question, vector, ct);
+        var candidates = await GatherAsync(question, seedResult, vector, accessScope, ct);
+        int fixedTokens = prompt.FixedTokens(tokens, question);
+        var budget = LocalBudget.For(options.Value.Search.Local, LoadedContext, options.Value.Search.TokenizerRatio, fixedTokens);
+        return new LocalPrepared(question, candidates, budget, fixedTokens);
+    }
+
+    public LocalContext Build(LocalCandidates candidates, LocalBudget budget) => builder.Build(candidates, budget);
+
+    /// <summary>
+    /// Chapter 17: Chapter 14's pools, with the text-unit pool replaced by the fused, pinned list when the hybrid legs
+    /// are registered; <paramref name="question"/> feeds the keyword leg (a DRIFT follow-up passes its own text).
+    /// </summary>
+    public async Task<LocalCandidates> GatherAsync(string question, SeedResult seedResult, ReadOnlyMemory<float> vector,
+        IReadOnlySet<string> accessScope, CancellationToken ct)
+    {
+        var candidates = await GatherAsync(seedResult, vector, accessScope, ct);
+        if (hybrid is null) return candidates;
+        var (units, trace) = await hybrid.FuseAsync(question, candidates.Units, vector, accessScope, ct);
+        return candidates with { Units = units, Fusion = trace };
+    }
+
+    /// <summary>Expands the seeds and gathers the three ranked pools for a question vector (Chapter 14's ranking).</summary>
     public async Task<LocalCandidates> GatherAsync(SeedResult seedResult, ReadOnlyMemory<float> vector,
         IReadOnlySet<string> accessScope, CancellationToken ct)
     {
@@ -94,6 +130,9 @@ public sealed class LocalSearch(SeedFinder seeds, NeighbourhoodExpander expander
         return new LocalCandidates(seedResult, edges, entities, units, reports, loaded.Count - allowed.Count);
     }
 }
+
+/// <summary>Chapter 17: a local-search question up to the answering call.</summary>
+public sealed record LocalPrepared(string Question, LocalCandidates Candidates, LocalBudget Budget, int FixedPromptTokens);
 
 public static class LocalSearchServiceCollectionExtensions
 {

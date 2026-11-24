@@ -30,6 +30,7 @@
     <EmbeddedResource Include="Storage\PostgreSql\schema.sql" LogicalName="Storage/PostgreSql/schema.sql" />
     <EmbeddedResource Include="Embeddings\PostgreSql\vectors.sql" LogicalName="Embeddings/PostgreSql/vectors.sql" />
     <EmbeddedResource Include="Communities\InProcess\load-graph.sql" LogicalName="Communities/InProcess/load-graph.sql" />
+    <EmbeddedResource Include="Storage\PostgreSql\query-role.sql" LogicalName="Storage/PostgreSql/query-role.sql" />
   </ItemGroup>
 
   <ItemGroup>

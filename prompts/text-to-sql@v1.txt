@@ -1,0 +1,10 @@
+prompt: text-to-sql@v1
+Write one PostgreSQL SELECT statement that answers the question.
+Tables you may read: {{schema}}
+Rules:
+- Use only these tables and columns.
+- Put every literal value in the parameters object and refer to it as @p1, @p2, ...
+- Cast each parameter to its column's type, for example @p1::int or @p2::date.
+- No INSERT, UPDATE, DELETE, DDL, functions with side effects or comments.
+- If the schema can't answer the question, return an empty query.
+<question>{{question}}</question>

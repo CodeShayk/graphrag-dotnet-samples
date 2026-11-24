@@ -94,3 +94,10 @@ CREATE TABLE IF NOT EXISTS community_reports (
     embedding_input_hash text,
     embedding            vector(768)            -- filled by Chapter 10's batcher in 12.5
 );
+
+-- Chapter 17, Listing 17.3: the keyword leg's stored tsvector and its GIN index. The staging tables copy the column
+-- as a plain one, and the upserts name their columns, so the generated value is always computed here.
+ALTER TABLE text_units
+  ADD COLUMN IF NOT EXISTS search tsvector
+  GENERATED ALWAYS AS (to_tsvector('english', text)) STORED;
+CREATE INDEX IF NOT EXISTS text_units_search ON text_units USING gin (search);

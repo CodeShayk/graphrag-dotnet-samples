@@ -96,7 +96,15 @@ public interface IGraphStore
     // Chapter 14 (local search's report pool), then Chapter 15's global search: the community tree and the reports a
     // stored community holds.
     Task<CommunityReportSet> GetCommunityReportsAsync(CancellationToken cancellationToken);
+
+    // Chapter 17: the keyword leg (Listings 17.1 and 17.3). The store builds its query from the question with
+    // KeywordQuery (never from a model), filters by access scope before the limit and returns ids by score.
+    Task<IReadOnlyList<KeywordHit>> SearchTextUnitsAsync(string question, IReadOnlyCollection<string> scopes, int limit,
+        CancellationToken cancellationToken);
 }
+
+/// <summary>Chapter 17: one keyword-leg hit, a text unit and its BM25 (Neo4j) or ts_rank_cd (PostgreSQL) score.</summary>
+public sealed record KeywordHit(string TextUnitId, double Score);
 
 /// <summary>Chapter 14: the stored hierarchy (members sorted, natural id order) and every report a stored community holds.</summary>
 public sealed record CommunityReportSet(IReadOnlyList<GraphCommunity> Communities, IReadOnlyList<CommunityReport> Reports);

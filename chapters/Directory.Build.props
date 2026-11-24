@@ -12,7 +12,9 @@
 
   <ItemGroup>
     <!-- Small helpers every lab uses: argument parsing, repository paths, Ollama server checks. -->
-    <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\**\*.cs" Exclude="$(MSBuildThisFileDirectory)Shared\LabAsk.cs" Link="Shared\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Chapter 17 on: the answering labs share the ask host (they set UsesAskHost). -->
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\LabAsk.cs" Link="Shared\LabAsk.cs" Condition="'$(UsesAskHost)' == 'true'" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

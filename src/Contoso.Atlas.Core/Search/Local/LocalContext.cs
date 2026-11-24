@@ -42,12 +42,25 @@ public sealed record PoolTokens(int EntitiesAndRelationships, int Reports, int T
 /// <summary>Everything gathered for one question before the budget decides what fits.</summary>
 public sealed record LocalCandidates(
     SeedResult Seeds, IReadOnlyList<RankedEdge> Edges, IReadOnlyDictionary<string, GraphEntity> Entities,
-    IReadOnlyList<TextUnit> Units, IReadOnlyList<CommunityReport> Reports, int UnitsDroppedByAccess);
+    IReadOnlyList<TextUnit> Units, IReadOnlyList<CommunityReport> Reports, int UnitsDroppedByAccess)
+{
+    /// <summary>Chapter 17: the fusion trace when the hybrid legs filled <see cref="Units"/>; null for Chapter 14's ranking.</summary>
+    public Hybrid.HybridTrace? Fusion { get; init; }
+}
 
 /// <summary>The rendered context, its handle map and what went into each pool.</summary>
 public sealed class LocalContext(string text, IReadOnlyDictionary<string, IReadOnlyList<TextUnitRef>> handles,
-    LocalSearched searched, LocalBudget budget, PoolTokens used, IReadOnlyDictionary<string, GraphRelationship> relationships)
+    LocalSearched searched, LocalBudget budget, PoolTokens used, IReadOnlyDictionary<string, GraphRelationship> relationships,
+    IReadOnlyDictionary<string, string>? rows = null)
 {
+    /// <summary>Chapter 17: each citable handle (R and S) and the row text the model saw, for the citation gate.</summary>
+    public IReadOnlyDictionary<string, string> Rows { get; } = rows ?? new Dictionary<string, string>();
+
+    /// <summary>The documents in the order their excerpts entered the context (Chapter 18's ranking for local search).</summary>
+    public IReadOnlyList<string> SourceDocuments { get; } =
+        [.. handles.Where(h => h.Key.StartsWith('S')).OrderBy(h => int.Parse(h.Key[1..], CultureInfo.InvariantCulture))
+                   .SelectMany(h => h.Value.Select(u => u.DocumentId)).Distinct(StringComparer.Ordinal)];
+
     public string Text => text;
 
     public LocalSearched Searched => searched;
@@ -124,6 +137,7 @@ public sealed partial class LocalContextBuilder(TokenCounter counter)
         var relationships = new Dictionary<string, GraphRelationship>(StringComparer.Ordinal);
         var unitsById = c.Units.ToDictionary(u => u.Id, StringComparer.Ordinal);
         var documents = new SortedSet<string>(StringComparer.Ordinal);
+        var rowText = new Dictionary<string, string>(StringComparer.Ordinal);
 
         // ---- entities and relationships share: pinned rows, entity rows, ranked relationships
         int used = 0;
@@ -136,6 +150,7 @@ public sealed partial class LocalContextBuilder(TokenCounter counter)
             relRows.Add(row);
             var handle = $"R{relRows.Count}";
             relationships[handle] = r;
+            rowText[handle] = row;
             var refs = r.TextUnitIds.Where(unitsById.ContainsKey).Select(id => TextUnitRef.Of(unitsById[id])).ToList();
             handles[handle] = refs;
             documents.UnionWith(refs.Select(u => u.DocumentId));
@@ -186,6 +201,7 @@ public sealed partial class LocalContextBuilder(TokenCounter counter)
             unitsUsed += cost;
             sourceRows.Add(row);
             handles[$"S{sourceRows.Count}"] = [TextUnitRef.Of(unit)];
+            rowText[$"S{sourceRows.Count}"] = row;
             documents.Add(unit.DocumentId);
         }
 
@@ -198,7 +214,7 @@ public sealed partial class LocalContextBuilder(TokenCounter counter)
         var searched = new LocalSearched([.. c.Seeds.Seeds.Select(s => s.EntityId)], entityRows.Count, relRows.Count,
             reportRows.Count, sourceRows.Count, [.. documents]);
         return new LocalContext(text.ToString().TrimEnd('\n'), handles, searched, budget,
-            new PoolTokens(used, reportsUsed, unitsUsed, erLeft + reportsLeft), relationships);
+            new PoolTokens(used, reportsUsed, unitsUsed, erLeft + reportsLeft), relationships, rowText);
     }
 
     /// <summary>"R4 | PaymentsGateway -> Fabrikam Payments | description", with "OWNS from 2025-07-01, open" when dated.</summary>

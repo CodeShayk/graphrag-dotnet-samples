@@ -64,6 +64,28 @@ public sealed class InMemoryGraphStore : IGraphStore
             .GroupBy(u => u.DocumentId)
             .Select(g => new ProvenanceRecord(g.Key, g.Key, g.First().AclGroup, [.. g.Select(u => u.Id)]))]);
 
+    /// <summary>
+    /// Chapter 17's keyword leg in memory: a unit scores one point per question term it contains as a whole word and
+    /// ten per identifier, so identifiers dominate as IDF makes them do in BM25; the scope filter runs before the limit.
+    /// </summary>
+    public List<string> KeywordQueries { get; } = [];
+
+    public Task<IReadOnlyList<KeywordHit>> SearchTextUnitsAsync(string question, IReadOnlyCollection<string> scopes, int limit,
+        CancellationToken cancellationToken)
+    {
+        lock (KeywordQueries) KeywordQueries.Add(question);
+        var ids = Contoso.Atlas.Core.Search.Hybrid.KeywordQuery.Identifiers(question);
+        var terms = Contoso.Atlas.Core.Search.Hybrid.KeywordQuery.Terms(question);
+        return Task.FromResult<IReadOnlyList<KeywordHit>>([.. Units
+            .Where(u => scopes.Contains(u.AclGroup))
+            .Select(u => new KeywordHit(u.Id,
+                ids.Count(i => Contoso.Atlas.Core.Search.Quality.Anchors.ContainsWord(u.Text, i)) * 10.0
+                + terms.Count(t => Contoso.Atlas.Core.Search.Quality.Anchors.ContainsWord(u.Text, t))))
+            .Where(h => h.Score > 0)
+            .OrderByDescending(h => h.Score).ThenBy(h => h.TextUnitId, StringComparer.Ordinal)
+            .Take(limit)]);
+    }
+
     public Task EnsureSchemaAsync(CancellationToken cancellationToken) => Task.CompletedTask;
     public Task UpsertDocumentsAsync(IReadOnlyList<Document> documents, CancellationToken cancellationToken) => Task.CompletedTask;
     public Task UpsertTextUnitsAsync(IReadOnlyList<TextUnit> units, CancellationToken cancellationToken) { Units.AddRange(units); return Task.CompletedTask; }

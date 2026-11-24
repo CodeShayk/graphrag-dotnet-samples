@@ -22,6 +22,9 @@ public sealed class Neo4jOptions
 public sealed class PostgreSqlOptions
 {
     public string ConnectionString { get; set; } = "";     // secrets only
+
+    /// <summary>Chapter 17: the read-only atlas_query role's connection string for generated queries (secrets only).</summary>
+    public string QueryConnectionString { get; set; } = "";
 }
 
 /// <summary>Fails on first use of the options when the selected backend's credentials are missing, and says where they go.</summary>

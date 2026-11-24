@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- Storage credentials come from user-secrets on this project (Appendix A.4). -->
+    <UserSecretsId>contoso-atlas-api</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Contoso.Atlas.Core\Contoso.Atlas.Core.csproj" />
     <ProjectReference Include="..\Contoso.Atlas.ServiceDefaults\Contoso.Atlas.ServiceDefaults.csproj" />

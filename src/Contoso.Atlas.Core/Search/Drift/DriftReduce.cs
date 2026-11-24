@@ -24,6 +24,10 @@ public sealed record DriftAnswer(string Text, IReadOnlyList<Citation> Citations,
 }
 
 /// <summary>prompts/drift-reduce@v1.txt (Example 16.2).</summary>
+/// <summary>Chapter 17: the DRIFT reduce prompt, its D handles, and for each handle the rows that named its document.</summary>
+public sealed record DriftReducePrepared(IReadOnlyList<ChatMessage> Messages, IReadOnlyDictionary<string, Citation> Documents,
+    IReadOnlyDictionary<string, string> Supplied, string RowsText, int Cut, int EstimatedTokens);
+
 public sealed class DriftReducePrompt(string template)
 {
     public const string FileName = "drift-reduce@v1.txt";
@@ -48,9 +52,39 @@ public sealed partial class DriftReduce(
 
     public async Task<DriftAnswer> ReduceAsync(string question, IReadOnlyList<IntermediateAnswer> answers, CancellationToken ct)
     {
+        if (Prepare(question, answers) is not { } prepared) return DriftAnswer.NotFound(answers.Count - KeptRows(question, answers));
+
+        var clock = Stopwatch.StartNew();
+        var response = await answering.GetResponseAsync(prepared.Messages, Options, ct);
+        trace.Call(new DriftCall("reduce", 0, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount, clock.Elapsed.TotalSeconds, "ok"));
+        return Resolve(response.Text, prepared);
+    }
+
+    public ChatOptions Options => new() { MaxOutputTokens = driftOptions.Value.ReduceReserveTokens };
+
+    private int KeptRows(string question, IReadOnlyList<IntermediateAnswer> answers) => Rows(question, answers).Kept;
+
+    /// <summary>
+    /// Chapter 17: the reduce prompt without the call: P rows by score with D handles for their documents, the D handle
+    /// map, and for each D handle the rows that named it (what the model saw about that document). Null when nothing fits.
+    /// </summary>
+    public DriftReducePrepared? Prepare(string question, IReadOnlyList<IntermediateAnswer> answers)
+    {
+        var (rows, documents, supplied, kept) = Rows(question, answers);
+        int cut = answers.Count - kept;
+        if (kept == 0 || documents.Count == 0) return null;
+        var byHandle = documents.ToDictionary(p => p.Value.Handle, p => p.Value.First, StringComparer.Ordinal);
+        var text = prompt.Fill(rows, question);
+        return new DriftReducePrepared([new ChatMessage(ChatRole.User, text)], byHandle, supplied, rows, cut, tokens.Count(text));
+    }
+
+    private (string Rows, Dictionary<string, (string Handle, Citation First)> Documents, Dictionary<string, string> Supplied, int Kept)
+        Rows(string question, IReadOnlyList<IntermediateAnswer> answers)
+    {
         int budget = (int)Math.Floor((LoadedContext - driftOptions.Value.ReduceReserveTokens) / atlas.Value.Search.TokenizerRatio)
                      - tokens.Count(prompt.Fill("", question));
         var documents = new Dictionary<string, (string Handle, Citation First)>(StringComparer.Ordinal);
+        var supplied = new Dictionary<string, string>(StringComparer.Ordinal);
         var rows = new StringBuilder();
         int used = 0, kept = 0;
         foreach (var a in answers.OrderByDescending(a => a.Score).ThenBy(a => a.Depth).ThenBy(a => a.Id, StringComparer.Ordinal))
@@ -63,25 +97,25 @@ public sealed partial class DriftReduce(
             int cost = tokens.Count(row);
             if (used + cost > budget) break;                                   // the lowest-scored answers are cut first
             foreach (var d in newDocs) documents[d] = ($"D{documents.Count + 1}", a.Citations.First(c => c.DocumentId == d));
+            foreach (var h in handles)
+                supplied[h] = supplied.TryGetValue(h, out var before) ? before + "\n" + row.TrimEnd('\n') : row.TrimEnd('\n');
             rows.Append(row);
             used += cost;
             kept++;
         }
-        int cut = answers.Count - kept;
-        if (kept == 0 || documents.Count == 0) return DriftAnswer.NotFound(cut);
+        return (rows.ToString(), documents, supplied, kept);
+    }
 
-        var clock = Stopwatch.StartNew();
-        var response = await answering.GetResponseAsync([new ChatMessage(ChatRole.User, prompt.Fill(rows.ToString(), question))],
-            new ChatOptions { MaxOutputTokens = driftOptions.Value.ReduceReserveTokens }, ct);
-        trace.Call(new DriftCall("reduce", 0, response.Usage?.InputTokenCount, response.Usage?.OutputTokenCount, clock.Elapsed.TotalSeconds, "ok"));
-
-        var byHandle = documents.ToDictionary(p => p.Value.Handle, p => p.Value.First, StringComparer.Ordinal);
-        var cited = Handle().Matches(response.Text).Select(m => m.Groups["h"].Value).Distinct().ToList();
+    /// <summary>Chapter 17: citations for a reduce answer; unsupplied D handles are stripped and counted.</summary>
+    public static DriftAnswer Resolve(string responseText, DriftReducePrepared prepared)
+    {
+        var byHandle = prepared.Documents;
+        var cited = Handle().Matches(responseText).Select(m => m.Groups["h"].Value).Distinct().ToList();
         var citations = cited.Where(byHandle.ContainsKey).Select(h => byHandle[h] with { Handle = h }).ToList();
-        if (response.Text.Trim() == GlobalAnswer.RefusalLine || citations.Count == 0) return DriftAnswer.NotFound(cut);
-        var text = Handle().Replace(response.Text, m => byHandle.ContainsKey(m.Groups["h"].Value) ? m.Value : "");
+        if (responseText.Trim() == GlobalAnswer.RefusalLine || citations.Count == 0) return DriftAnswer.NotFound(prepared.Cut);
+        var text = Handle().Replace(responseText, m => byHandle.ContainsKey(m.Groups["h"].Value) ? m.Value : "");
         text = EmptyBrackets().Replace(text.Replace(", ]", "]", StringComparison.Ordinal).Replace("[, ", "[", StringComparison.Ordinal), "");
-        return new DriftAnswer(text, citations, cut, cited.Count(h => !byHandle.ContainsKey(h)));
+        return new DriftAnswer(text, citations, prepared.Cut, cited.Count(h => !byHandle.ContainsKey(h)));
     }
 
     /// <summary>D handles in brackets, alone ([D1][D2]) or in a list ([D1, D2]).</summary>

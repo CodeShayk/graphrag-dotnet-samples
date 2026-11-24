@@ -29,12 +29,22 @@ public sealed partial class DriftSearch(
 
     public async Task<DriftResult> AnswerAsync(string question, CancellationToken ct)
     {
-        var questionVector = await EmbedAsync(question, 0, ct);
-        var primed = await primer.PrimeAsync(question, questionVector, ct);
-        var followUps = await FollowUpRoundsAsync(question, questionVector, primed, ct);
+        var (primed, followUps) = await GatherAsync(question, ct);
         var answer = await reduce.ReduceAsync(question, [.. primed, .. followUps], ct);
         return new DriftResult(question, primed, followUps, answer, trace);
     }
+
+    /// <summary>Chapter 17: the primer and the follow-up rounds without the reduce.</summary>
+    public async Task<(IReadOnlyList<IntermediateAnswer> Primer, IReadOnlyList<IntermediateAnswer> FollowUps)> GatherAsync(
+        string question, CancellationToken ct)
+    {
+        var questionVector = await EmbedAsync(question, 0, ct);
+        var primed = await primer.PrimeAsync(question, questionVector, ct);
+        var followUps = await FollowUpRoundsAsync(question, questionVector, primed, ct);
+        return (primed, followUps);
+    }
+
+    public DriftTrace Trace => trace;
 
     private async Task<List<IntermediateAnswer>> FollowUpRoundsAsync(
         string question, ReadOnlyMemory<float> questionVector,

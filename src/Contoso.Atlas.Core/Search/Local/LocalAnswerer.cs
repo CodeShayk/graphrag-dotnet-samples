@@ -110,5 +110,22 @@ public sealed partial class LocalAnswerer(
         };
     }
 
+    /// <summary>
+    /// Chapter 17: the citations an already-generated answer resolves to (the ask service's single call, or Chapter
+    /// 19's stream), and the handles the context never supplied.
+    /// </summary>
+    public static (IReadOnlyList<Citation> Citations, IReadOnlyList<string> Unsupplied) Resolve(string text, LocalContext context)
+    {
+        var cited = new List<Citation>();
+        var unsupplied = new List<string>();
+        foreach (string h in Handle().Matches(text).Select(m => m.Groups["h"].Value).Distinct())
+        {
+            IReadOnlyList<TextUnitRef> units = context.UnitsFor(h);
+            if (units.Count == 0) { unsupplied.Add(h); continue; }
+            cited.AddRange(units.Select(u => new Citation(h, u.DocumentId, u.SectionPaths, u.FirstPage, u.LastPage)));
+        }
+        return ([.. cited.Distinct()], unsupplied);
+    }
+
     [GeneratedRegex(@"\[(?<h>[SR]\d+)\]")] private static partial Regex Handle();
 }

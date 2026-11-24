@@ -15,7 +15,8 @@ git checkout chapter-02
 ## Prerequisites
 
 - **.NET 10 SDK** (`global.json` pins 10.0.100 and rolls forward to later feature bands).
-- **Ollama** (from Chapter 2) on `http://localhost:11434`, with the two models the book uses:
+- **Ollama 0.40.x** (from Chapter 2; the book was written against the 0.40.x line, so pin one 0.40.x release, as
+  Appendix A explains) on `http://localhost:11434`, with the two models the book uses:
 
   ```bash
   ollama pull qwen3:8b
@@ -85,4 +86,5 @@ apart from its `.gitkeep`.
 | 13 Orchestrating Indexing: Resumable Runs and Incremental Updates | `chapters/Chapter13-Orchestrating-Indexing` | `index --corpus <folder>`, `index --resume <run>`, `index --replay <run>`, `update --corpus <folder> --previous <run>`, `changes --run <run> --document <DOC-id>` | Ollama with `atlas-qwen3-8k` and `nomic-embed-text` (every digest set); Neo4j or PostgreSQL |
 | 14 Local Search | `chapters/Chapter14-Local-Search` | `ask --question q1\|q3\|q4\|"free text" [--compare-baseline] [--top-k-entities N] [--hub-cap N]` | Chapter 13's index; Ollama with `atlas-qwen3-16k` and `nomic-embed-text` (digests set); Neo4j or PostgreSQL |
 | 15 Global Search | `chapters/Chapter15-Global-Search` | `plan --levels`, `ask --question q2 --level N [--dynamic] [--no-cache]`, `classify --type postmortem`, `counts --year 2025 --scope eng-all` | Chapter 13's communities and reports; Ollama with `atlas-qwen3-16k` for `ask`, `atlas-qwen3-8k` for `classify`; Neo4j or PostgreSQL |
-| 16 DRIFT Search | `chapters/Chapter16-DRIFT-Search` | `ask --question q7 --depth N` (with `Atlas__Indexing__CachePath`, `Atlas__Llm__answering__Seed`) | Chapter 13's index with report vectors; Ollama with `atlas-qwen3-16k` and `nomic-embed-text`; Neo4j or PostgreSQL |
+| 16 DRIFT Search | `chapters/Chapter16-DRIFT-Search` | `ask --question q7 --depth N` (with `Atlas__Llm__answering__Seed`) | Chapter 13's index with report vectors; Ollama with `atlas-qwen3-16k` and `nomic-embed-text`; Neo4j or PostgreSQL |
+| 17 Hybrid Retrieval, Routing and Answer Quality | `chapters/Chapter17-Hybrid-Retrieval-and-Routing` | `fulltext --ensure`, `route --all`, `keyword --query <text>`, `ask --question <text>`, `query --question <text>` | Chapter 13's index; Neo4j or PostgreSQL; Ollama with `atlas-qwen3-16k` and `nomic-embed-text` for `route` (classifier), `ask` and `query`; `query` on PostgreSQL needs the `atlas_query` role |

@@ -36,6 +36,17 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
 {
     public async Task<GlobalResult> AnswerAsync(string question, bool dynamic, CancellationToken ct)
     {
+        var mapped = await MapAsync(question, dynamic, ct);
+        var answer = await reduce.ReduceAsync(question, mapped.Points, mapped.ReduceBudget, ct);
+        return new GlobalResult(question, answer, mapped.Plan, mapped.Footer(answer.Cut), mapped.Batches);
+    }
+
+    /// <summary>
+    /// Chapter 17: the plan and the map calls without the reduce, so the ask service can prepare the reduce prompt,
+    /// answer it once (or stream it, Chapter 19) and gate the result.
+    /// </summary>
+    public async Task<GlobalMapped> MapAsync(string question, bool dynamic, CancellationToken ct)
+    {
         var o = globalOptions.Value;
         double ratio = atlas.Value.Search.TokenizerRatio;
         var tree = new CommunityTree(await store.GetCommunityReportsAsync(ct));
@@ -79,15 +90,28 @@ public sealed class GlobalSearch(IGraphStore store, GlobalPrompts prompts, MapSt
 
         int reduceBudget = Math.Min(o.DataMaxTokens,
             (int)Math.Floor((MapStep.LoadedContext - o.ReduceReserveTokens) / ratio) - prompts.ReduceFixedTokens(question));
-        var answer = await reduce.ReduceAsync(question, points, reduceBudget, ct);
-
-        var read = ordered.Where(r => r.Succeeded).SelectMany(r => r.Batch.Reports).ToList();
-        var footer = new GlobalFooter(plan.Batches.Count, map.Calls - callsBefore, selector.RatingCalls - ratingsBefore, split,
-            ordered.Where(r => !r.Succeeded).Sum(r => r.Batch.Reports.Count),
-            drops.ZeroScore, drops.OutOfRange, drops.Unsupported, drops.UnsuppliedHandles, answer.Cut,
-            read.Count(r => r.Flagged), plan.Seed, plan.LowerBound, budget, rendered.Count);
-        return new GlobalResult(question, answer, plan, footer, ordered);
+        return new GlobalMapped(question, plan, ordered, points, drops, split, selector.RatingCalls - ratingsBefore,
+            map.Calls - callsBefore, budget, rendered.Count, reduceBudget);
     }
+}
+
+/// <summary>Chapter 17: global search up to the reduce: the plan, the batch results, the surviving points and the budgets.</summary>
+public sealed record GlobalMapped(string Question, MapPlan Plan, IReadOnlyList<MapBatchResult> Batches, IReadOnlyList<MapPoint> Points,
+    MapDrops Drops, int SplitBatches, int RatingCalls, int MapCalls, int BatchBudget, int ReportsInCover, int ReduceBudget)
+{
+    public GlobalFooter Footer(int cutAtReduce)
+    {
+        var read = Batches.Where(r => r.Succeeded).SelectMany(r => r.Batch.Reports).ToList();
+        return new GlobalFooter(Plan.Batches.Count, MapCalls, RatingCalls, SplitBatches,
+            Batches.Where(r => !r.Succeeded).Sum(r => r.Batch.Reports.Count),
+            Drops.ZeroScore, Drops.OutOfRange, Drops.Unsupported, Drops.UnsuppliedHandles, cutAtReduce,
+            read.Count(r => r.Flagged), Plan.Seed, Plan.LowerBound, BatchBudget, ReportsInCover);
+    }
+
+    /// <summary>The reports whose map points survived, by community id (their source documents give Chapter 18's coverage).</summary>
+    public IReadOnlyDictionary<string, Reports.CommunityReport> ReadReports =>
+        Batches.Where(r => r.Succeeded).SelectMany(r => r.Batch.Reports)
+            .GroupBy(r => r.CommunityId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().Report, StringComparer.Ordinal);
 }
 
 public static class GlobalSearchServiceCollectionExtensions

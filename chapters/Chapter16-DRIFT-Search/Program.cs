@@ -1,7 +1,7 @@
 // Chapter 16 lab: DRIFT search with its trace and the depth lab.
 //   dotnet run --project chapters/Chapter16-DRIFT-Search -- ask --question q7 --depth 1
-// Listing 16.4 repeats it for depths 1 to 3 and seeds 42, 7 and 11 through Atlas__Indexing__CachePath and
-// Atlas__Llm__answering__Seed.
+// Listing 16.4 repeats it for depths 1 to 3 and seeds 42, 7 and 11 through Atlas__Llm__answering__Seed; answering
+// calls use the in-memory cache, so every run starts cold.
 using System.Reflection;
 using Contoso.Atlas.Core.Embeddings;
 using Contoso.Atlas.Core.Llm;
