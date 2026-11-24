@@ -42,6 +42,7 @@
     <Compile Include="..\..\chapters\Chapter11-Detecting-Communities\ClusterLab.cs" Link="Labs\Chapter11\ClusterLab.cs" />
     <Compile Include="..\..\chapters\Chapter12-Community-Reports\ReportsLab.cs" Link="Labs\Chapter12\ReportsLab.cs" />
     <Compile Include="..\..\chapters\Chapter13-Orchestrating-Indexing\IndexLab.cs" Link="Labs\Chapter13\IndexLab.cs" />
+    <Compile Include="..\..\chapters\Chapter14-Local-Search\LocalLab.cs;..\..\chapters\Shared\LabQuestions.cs" Link="Labs\Chapter14\%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

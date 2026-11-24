@@ -10,6 +10,9 @@ public sealed record AliasRow(
     IReadOnlySet<string>? OnlyInDocuments = null,
     IReadOnlySet<string>? ExceptInDocuments = null);
 
+/// <summary>Chapter 14: a canonical entity an alias in a question can mean, and the alias as the table writes it.</summary>
+public sealed record AliasCandidate(string EntityId, string Surface);
+
 public sealed class AliasTable
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -78,4 +81,32 @@ public sealed class AliasTable
         from b in targets
         where string.CompareOrdinal(a, b) < 0
         select (a, b, g.Key);
+
+    /// <summary>
+    /// Chapter 14: every canonical entity an alias in <paramref name="question"/> can mean, ignoring scope (a question
+    /// has no document), so "ROS" yields both RouteOptimizer and the Return Order Service. The question goes through
+    /// Chapter 8's normalizer, each alias must match a whole run of tokens ("Route-Opt", "route opt" and "Route
+    /// Optimization Service" reach their rows), and an all-capital alias such as ROS or DW matches only in capitals.
+    /// </summary>
+    public IReadOnlyList<AliasCandidate> CandidatesIn(string question)
+    {
+        var raw = EntityNameNormalizer.Tokens(question);
+        var lower = raw.Select(t => t.ToLowerInvariant()).ToList();
+        var found = new List<AliasCandidate>();
+        foreach (var row in Rows)
+        {
+            var aliasRaw = EntityNameNormalizer.Tokens(row.Alias);
+            if (aliasRaw.Count == 0) continue;
+            bool capitals = row.Alias.Any(char.IsLetter) && row.Alias == row.Alias.ToUpperInvariant();
+            var alias = capitals ? aliasRaw : [.. aliasRaw.Select(t => t.ToLowerInvariant())];
+            var tokens = capitals ? raw : lower;
+            for (int i = 0; i + alias.Count <= tokens.Count; i++)
+            {
+                if (!alias.Select((t, j) => t == tokens[i + j]).All(x => x)) continue;
+                found.Add(new AliasCandidate(EntityNameNormalizer.EntityId(row.Type, row.Canonical), row.Alias));
+                break;
+            }
+        }
+        return [.. found.DistinctBy(c => c.EntityId)];
+    }
 }

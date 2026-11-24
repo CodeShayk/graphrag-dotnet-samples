@@ -32,6 +32,12 @@ public interface IVectorIndex
     /// <summary>The k nearest stored vectors in <paramref name="space"/>, most similar first.</summary>
     Task<IReadOnlyList<VectorHit>> SearchAsync(VectorTarget target, float[] query, int k, EmbeddingSpace space, CancellationToken ct);
 
+    /// <summary>
+    /// Chapter 14: the k nearest stored vectors in the current embedding space (Atlas:Embedding), most similar first, as
+    /// a stream. Callers run EmbeddingSpaceGuard first, so the space filter never hides a foreign vector silently.
+    /// </summary>
+    IAsyncEnumerable<VectorHit> SearchAsync(VectorTarget target, ReadOnlyMemory<float> query, int k, CancellationToken ct);
+
     /// <summary>The distinct non-null embedding spaces stored for the target.</summary>
     Task<IReadOnlyList<string>> GetSpacesAsync(VectorTarget target, CancellationToken ct);
 

@@ -1,4 +1,5 @@
 using Contoso.Atlas.Core.Storage;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Pgvector;
@@ -14,7 +15,7 @@ public sealed record SeedRelationshipRow(
 /// SET LOCAL hnsw.ef_search = 100, order ascending by cosine distance (&lt;=&gt;) and return 1 − distance.
 /// The data source must be built with UseVector() (AddAtlasGraphStore does this).
 /// </summary>
-public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<StorageOptions> options) : IVectorIndex
+public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<StorageOptions> options, IOptions<EmbeddingOptions>? embedding = null) : IVectorIndex
 {
     public const int EfSearch = 100;
     private readonly StorageOptions _options = options.Value;
@@ -190,5 +191,15 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
         while (await reader.ReadAsync(ct))
             vectors.Add(new StoredVector(reader.GetString(0), reader.GetFieldValue<Vector>(1).ToArray()));
         return vectors;
+    }
+
+    // ---------------------------------------------------------------- Chapter 14: a stream in the current space
+
+    public async IAsyncEnumerable<VectorHit> SearchAsync(VectorTarget target, ReadOnlyMemory<float> query, int k,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        var space = (embedding?.Value ?? new EmbeddingOptions()).Space;
+        foreach (var hit in await SearchAsync(target, query.ToArray(), k, space, ct))
+            yield return hit;
     }
 }

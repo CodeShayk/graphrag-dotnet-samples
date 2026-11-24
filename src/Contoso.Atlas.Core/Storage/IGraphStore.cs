@@ -2,6 +2,7 @@ using Contoso.Atlas.Core.Chunking;
 using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
 using Contoso.Atlas.Core.Reports;
+using Contoso.Atlas.Core.Search.Local;
 
 namespace Contoso.Atlas.Core.Storage;
 
@@ -79,4 +80,23 @@ public interface IGraphStore
     // Chapter 13: the same guards without the candidate filter, for whatever a crashed update left behind; it also
     // retires community reports that no stored community holds any more (and their embeddings with them).
     Task SweepOrphansAsync(CancellationToken cancellationToken);
+
+    // Chapter 14: one capped hop from a frontier (Listings 14.2 and 14.3). RELATED is walked in both directions; each
+    // frontier entity keeps at most fetchPerEntity edges by weight, except that a service's pinned kinds (OWNS, LEADS)
+    // always come back. pinnedOnly returns the pinned kinds only.
+    Task<IReadOnlyList<FetchedEdge>> GetNeighbourhoodAsync(IReadOnlyList<string> frontier, IReadOnlyList<string> pinnedKinds,
+        int fetchPerEntity, bool pinnedOnly, CancellationToken cancellationToken);
+
+    // Chapter 14: text units by id, with the metadata citations resolve to (document, section paths, pages, ACL group).
+    Task<IReadOnlyList<TextUnit>> GetTextUnitsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken);
+
+    // Chapter 14: the MENTIONS edges into these entities.
+    Task<IReadOnlyList<MentionEdge>> GetMentionsAsync(IReadOnlyCollection<string> entityIds, CancellationToken cancellationToken);
+
+    // Chapter 14 (local search's report pool), then Chapter 15's global search: the community tree and the reports a
+    // stored community holds.
+    Task<CommunityReportSet> GetCommunityReportsAsync(CancellationToken cancellationToken);
 }
+
+/// <summary>Chapter 14: the stored hierarchy (members sorted, natural id order) and every report a stored community holds.</summary>
+public sealed record CommunityReportSet(IReadOnlyList<GraphCommunity> Communities, IReadOnlyList<CommunityReport> Reports);

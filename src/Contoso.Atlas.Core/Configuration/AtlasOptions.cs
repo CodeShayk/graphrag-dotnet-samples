@@ -28,5 +28,14 @@ public sealed class ChunkingOptions
     public int Overlap { get; set; } = 100;
 }
 
-public sealed class SearchOptions { public LocalSearchOptions Local { get; set; } = new(); }
-public sealed class LocalSearchOptions { public int MaxTokens { get; set; } = 12000; }
+/// <summary>Atlas:Search. LocalSearchOptions lives with local search (Listing 14.6).</summary>
+public sealed class SearchOptions
+{
+    public Search.Local.LocalSearchOptions Local { get; set; } = new();
+
+    /// <summary>The index's as-of date that answers treat as today (2026-03-02), never the machine clock.</summary>
+    public DateOnly AsOf { get; set; } = new(2026, 3, 2);
+
+    /// <summary>r, the tiktoken-to-qwen3 ratio from Chapter 6, used in every answering budget (1.3 is pessimistic).</summary>
+    public double TokenizerRatio { get; set; } = 1.3;
+}

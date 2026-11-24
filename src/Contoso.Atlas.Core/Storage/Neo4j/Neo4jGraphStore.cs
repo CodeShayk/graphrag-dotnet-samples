@@ -12,7 +12,7 @@ namespace Contoso.Atlas.Core.Storage.Neo4j;
 /// <see cref="IGraphStore"/> on Neo4j 5.26 LTS. Every write is an UNWIND batch in a managed transaction whose lambda only
 /// runs the statement and returns a count; the count is checked after the commit. Every value is a parameter.
 /// </summary>
-public sealed class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> options) : IGraphStore
+public sealed partial class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> options) : IGraphStore
 {
     private readonly StorageOptions _options = options.Value;
 

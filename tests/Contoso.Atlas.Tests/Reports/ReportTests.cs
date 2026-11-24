@@ -204,6 +204,11 @@ public sealed class ReportTests
         public Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task RemoveOrphansAsync(DeletionResult candidates, CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task SweepOrphansAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<Core.Search.Local.FetchedEdge>> GetNeighbourhoodAsync(IReadOnlyList<string> frontier, IReadOnlyList<string> pinnedKinds,
+            int fetchPerEntity, bool pinnedOnly, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<TextUnit>> GetTextUnitsAsync(IReadOnlyCollection<string> ids, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IReadOnlyList<MentionEdge>> GetMentionsAsync(IReadOnlyCollection<string> entityIds, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<CommunityReportSet> GetCommunityReportsAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static CitationResolver Resolver(IGraphStore store, ReportRunLog? log = null) =>

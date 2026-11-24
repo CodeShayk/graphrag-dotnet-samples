@@ -20,6 +20,16 @@ public static partial class EntityNameNormalizer
         return string.Join('-', tokens);
     }
 
+    /// <summary>
+    /// Chapter 14: the normalizer's tokens before lowercasing (FormC, camel-case boundaries split, non-alphanumerics
+    /// removed), so a caller can match lowercase where Normalize does and keep the original case where it must.
+    /// </summary>
+    public static IReadOnlyList<string> Tokens(string text)
+    {
+        var s = CamelBoundary().Replace(text.Trim().Normalize(NormalizationForm.FormC), "$1 $2");
+        return [.. NonAlphanumeric().Split(s).Where(t => t.Length > 0)];
+    }
+
     public static string EntityId(string type, string name) =>
         $"{type.ToLowerInvariant()}:{Normalize(name, type)}";
 

@@ -13,7 +13,7 @@ namespace Contoso.Atlas.Core.Storage.PostgreSql;
 /// then INSERT … SELECT … ON CONFLICT DO UPDATE into the real table, one transaction per batch of
 /// Atlas:Storage:BatchSize rows. Foreign keys refuse a mention or relationship whose endpoint is missing.
 /// </summary>
-public sealed class PostgresGraphStore(NpgsqlDataSource dataSource, IOptions<StorageOptions> options) : IGraphStore
+public sealed partial class PostgresGraphStore(NpgsqlDataSource dataSource, IOptions<StorageOptions> options) : IGraphStore
 {
     private readonly StorageOptions _options = options.Value;
 

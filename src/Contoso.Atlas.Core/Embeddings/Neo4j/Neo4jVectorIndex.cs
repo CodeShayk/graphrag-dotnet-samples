@@ -1,5 +1,6 @@
 using System.Globalization;
 using Contoso.Atlas.Core.Storage;
+using System.Runtime.CompilerServices;
 using Microsoft.Extensions.Options;
 using Neo4j.Driver;
 
@@ -10,7 +11,7 @@ namespace Contoso.Atlas.Core.Embeddings.Neo4j;
 /// searched with db.index.vector.queryNodes on 5.26 LTS, or the SEARCH clause on 2026.01 and later servers. Scores are
 /// converted from (1 + cos) / 2 to cosine.
 /// </summary>
-public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> options) : IVectorIndex
+public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> options, IOptions<EmbeddingOptions>? embedding = null) : IVectorIndex
 {
     private readonly StorageOptions _options = options.Value;
     private bool? _searchClause;   // decided once from dbms.components()
@@ -178,5 +179,15 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
             .WithConfig(new QueryConfig(database: _options.Neo4j.Database))
             .ExecuteAsync(ct);
         return result.Result[0]["version"].As<string>();
+    }
+
+    // ---------------------------------------------------------------- Chapter 14: a stream in the current space
+
+    public async IAsyncEnumerable<VectorHit> SearchAsync(VectorTarget target, ReadOnlyMemory<float> query, int k,
+        [EnumeratorCancellation] CancellationToken ct)
+    {
+        var space = (embedding?.Value ?? new EmbeddingOptions()).Space;
+        foreach (var hit in await SearchAsync(target, query.ToArray(), k, space, ct))
+            yield return hit;
     }
 }
