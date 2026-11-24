@@ -1,6 +1,7 @@
 using Contoso.Atlas.Core.Chunking;
 using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
+using Contoso.Atlas.Core.Reports;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using NpgsqlTypes;
@@ -23,6 +24,7 @@ public sealed class PostgresGraphStore(NpgsqlDataSource dataSource, IOptions<Sto
         await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
         await using var cmd = new NpgsqlCommand(SchemaSql, conn);
         await cmd.ExecuteNonQueryAsync(cancellationToken);
+        await conn.ReloadTypesAsync(cancellationToken);   // Chapter 12: the schema may have just enabled pgvector
     }
 
     // ---------------------------------------------------------------- staging-to-table upserts
@@ -411,4 +413,42 @@ public sealed class PostgresGraphStore(NpgsqlDataSource dataSource, IOptions<Sto
 
         await tx.CommitAsync(cancellationToken);
     }
+
+    // ---------------------------------------------------------------- reports (Chapter 12)
+
+    public const string UpsertCommunityReportsSql = """
+        INSERT INTO community_reports (community_id, level, findings, source_document_ids, acl_groups, flags,
+                                       title, summary, impact, impact_explanation, membership_hash, prompt_version)
+        SELECT DISTINCT ON (community_id) community_id, level, findings, source_document_ids, acl_groups, flags,
+               title, summary, impact, impact_explanation, membership_hash, prompt_version
+        FROM community_reports_stage
+        ORDER BY community_id
+        ON CONFLICT (community_id) DO UPDATE SET
+            level = EXCLUDED.level, findings = EXCLUDED.findings,
+            source_document_ids = EXCLUDED.source_document_ids, acl_groups = EXCLUDED.acl_groups,
+            flags = EXCLUDED.flags, title = EXCLUDED.title, summary = EXCLUDED.summary, impact = EXCLUDED.impact,
+            impact_explanation = EXCLUDED.impact_explanation, membership_hash = EXCLUDED.membership_hash,
+            prompt_version = EXCLUDED.prompt_version;
+        """;
+
+    /// <summary>Chapter 9's staging pattern; the embedding columns are left to Chapter 10's vector index.</summary>
+    public Task UpsertCommunityReportsAsync(IReadOnlyList<CommunityReport> reports, CancellationToken cancellationToken) =>
+        StageAsync(reports, "community_reports",
+            "community_id, level, findings, source_document_ids, acl_groups, flags, title, summary, impact, " +
+            "impact_explanation, membership_hash, prompt_version",
+            UpsertCommunityReportsSql, async (copy, r, ct) =>
+            {
+                await copy.WriteAsync(r.CommunityId, NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.Level, NpgsqlDbType.Integer, ct);
+                await copy.WriteAsync(FindingsJson.Serialize(r.Findings), NpgsqlDbType.Jsonb, ct);
+                await copy.WriteAsync(r.SourceDocumentIds.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.AclGroups.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.Flags.ToArray(), NpgsqlDbType.Array | NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.Title, NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.Summary, NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.Impact, NpgsqlDbType.Double, ct);
+                await copy.WriteAsync(r.ImpactExplanation, NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.MembershipHash, NpgsqlDbType.Text, ct);
+                await copy.WriteAsync(r.PromptVersion, NpgsqlDbType.Text, ct);
+            }, cancellationToken);
 }

@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Contoso.Atlas.Core.Chunking;
+using Contoso.Atlas.Core.Reports;
 using Contoso.Atlas.Core.Storage;
 using Microsoft.Extensions.Options;
 
@@ -22,6 +23,13 @@ public sealed class EmbeddingInputs(TokenCounter counter, IOptions<EmbeddingOpti
     public string ForTextUnit(TextUnit unit) => Cap(DocumentPrefix + unit.Text);
 
     public string ForQuery(string question) => Cap(QueryPrefix + question.Trim());
+
+    // Chapter 12, Listing 12.8: the shortened form of a report, without the explanations
+    public string ForReport(CommunityReport report)
+    {
+        var findings = string.Join(" ", report.Findings.Select(f => f.Summary));
+        return Cap($"{DocumentPrefix}{report.Title}. {report.Summary} {findings}");
+    }
 
     private string Cap(string input)
     {

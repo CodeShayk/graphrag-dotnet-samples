@@ -31,13 +31,14 @@
     <Compile Include="..\..\chapters\Chapter01-Why-Vector-Search-Isnt-Enough\CorpusInventory.cs" Link="Labs\Chapter01\CorpusInventory.cs" />
     <Compile Include="..\..\chapters\Chapter03-Running-Models-Locally\CanaryExperiment.cs" Link="Labs\Chapter03\CanaryExperiment.cs" />
     <Compile Include="..\..\chapters\Chapter03-Running-Models-Locally\ThroughputLab.cs" Link="Labs\Chapter03\ThroughputLab.cs" />
-    <Compile Include="..\..\chapters\Shared\LabCorpus.cs;..\..\chapters\Shared\LabUnits.cs;..\..\chapters\Shared\LabPaths.cs;..\..\chapters\Shared\LabArgs.cs;..\..\chapters\Shared\OllamaServer.cs;..\..\chapters\Shared\ExtractionCapture.cs;..\..\chapters\Shared\LabGraph.cs;..\..\chapters\Shared\LabStore.cs" Link="Labs\Shared\%(Filename)%(Extension)" />
+    <Compile Include="..\..\chapters\Shared\LabCorpus.cs;..\..\chapters\Shared\LabUnits.cs;..\..\chapters\Shared\LabPaths.cs;..\..\chapters\Shared\LabArgs.cs;..\..\chapters\Shared\OllamaServer.cs;..\..\chapters\Shared\ExtractionCapture.cs;..\..\chapters\Shared\LabGraph.cs;..\..\chapters\Shared\LabStore.cs;..\..\chapters\Shared\LabStore.Reports.cs" Link="Labs\Shared\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter06-Chunking-into-Text-Units\ChunkLab.cs;..\..\chapters\Chapter06-Chunking-into-Text-Units\MismatchLab.cs;..\..\chapters\Chapter06-Chunking-into-Text-Units\MismatchCommand.cs" Link="Labs\Chapter06\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter07-Extracting-Entities\ExtractionLab.cs;..\..\chapters\Chapter07-Extracting-Entities\ExtractionScorer.cs" Link="Labs\Chapter07\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter08-Entity-Resolution\ResolutionLab.cs" Link="Labs\Chapter08\ResolutionLab.cs" />
     <Compile Include="..\..\chapters\Chapter09-Storing-the-Graph\GraphCounts.cs;..\..\chapters\Chapter09-Storing-the-Graph\Q1Lab.cs;..\..\chapters\Chapter09-Storing-the-Graph\TrapLab.cs" Link="Labs\Chapter09\%(Filename)%(Extension)" />
     <Compile Include="..\..\chapters\Chapter10-Embeddings-and-Vector-Indexes\EmbeddingLab.cs" Link="Labs\Chapter10\EmbeddingLab.cs" />
     <Compile Include="..\..\chapters\Chapter11-Detecting-Communities\ClusterLab.cs" Link="Labs\Chapter11\ClusterLab.cs" />
+    <Compile Include="..\..\chapters\Chapter12-Community-Reports\ReportsLab.cs" Link="Labs\Chapter12\ReportsLab.cs" />
   </ItemGroup>
 
   <ItemGroup>

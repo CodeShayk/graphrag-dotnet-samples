@@ -2,6 +2,7 @@ using System.Globalization;
 using Contoso.Atlas.Core.Chunking;
 using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
+using Contoso.Atlas.Core.Reports;
 using Microsoft.Extensions.Options;
 using Neo4j.Driver;
 
@@ -24,6 +25,7 @@ public sealed class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> opt
         "CREATE CONSTRAINT entity_id IF NOT EXISTS FOR (e:Entity) REQUIRE e.id IS UNIQUE",
         "CREATE INDEX entity_type IF NOT EXISTS FOR (e:Entity) ON (e.type)",
         "CREATE CONSTRAINT community_id IF NOT EXISTS FOR (c:Community) REQUIRE c.id IS UNIQUE",   // Chapter 11
+        "CREATE CONSTRAINT community_report_id IF NOT EXISTS FOR (r:CommunityReport) REQUIRE r.id IS UNIQUE",   // Chapter 12
     ];
 
     /// <summary>The schema statements, in the order EnsureSchemaAsync runs them.</summary>
@@ -361,4 +363,28 @@ public sealed class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> opt
             throw new InvalidOperationException(
                 $"Community write recorded {memberships} of {sent} memberships; an entity id is missing.");
     }
+
+    // ---------------------------------------------------------------- reports (Chapter 12, Listing 12.6)
+
+    public const string UpsertCommunityReportsCypher = """
+        UNWIND $rows AS row
+        MATCH (c:Community {id: row.communityId})
+        MERGE (r:CommunityReport {id: row.communityId})
+        SET r.level = row.level, r.title = row.title, r.findings = row.findingsJson,
+            r.summary = row.summary, r.impact = row.impact, r.impactExplanation = row.impactExplanation,
+            r.sourceDocumentIds = row.sourceDocumentIds, r.aclGroups = row.aclGroups, r.flags = row.flags,
+            r.membershipHash = row.membershipHash, r.promptVersion = row.promptVersion
+        MERGE (c)-[:HAS_REPORT]->(r)
+        RETURN count(r) AS written
+        """;
+
+    public Task UpsertCommunityReportsAsync(IReadOnlyList<CommunityReport> reports, CancellationToken cancellationToken) =>
+        WriteBatchesAsync(reports, UpsertCommunityReportsCypher, "CommunityReport (is its community stored?)", r => new Dictionary<string, object?>
+        {
+            ["communityId"] = r.CommunityId, ["level"] = r.Level, ["title"] = r.Title, ["summary"] = r.Summary,
+            ["impact"] = r.Impact, ["impactExplanation"] = r.ImpactExplanation,
+            ["findingsJson"] = FindingsJson.Serialize(r.Findings),
+            ["sourceDocumentIds"] = r.SourceDocumentIds.ToArray(), ["aclGroups"] = r.AclGroups.ToArray(),
+            ["flags"] = r.Flags.ToArray(), ["membershipHash"] = r.MembershipHash, ["promptVersion"] = r.PromptVersion,
+        }, cancellationToken);
 }

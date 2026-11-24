@@ -17,3 +17,7 @@ CREATE INDEX IF NOT EXISTS entities_embedding_hnsw
   ON entities USING hnsw (embedding vector_cosine_ops);
 CREATE INDEX IF NOT EXISTS text_units_embedding_hnsw
   ON text_units USING hnsw (embedding vector_cosine_ops);
+
+-- Chapter 12: community_reports carries the same three columns in schema.sql (Listing 12.7); same HNSW index.
+CREATE INDEX IF NOT EXISTS community_reports_embedding_hnsw
+  ON community_reports USING hnsw (embedding vector_cosine_ops);

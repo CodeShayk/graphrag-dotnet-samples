@@ -29,6 +29,11 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
         FOR (u:TextUnit) ON u.embedding
         OPTIONS { indexConfig: { `vector.dimensions`: 768, `vector.similarity_function`: 'cosine' } }
         """,
+        """
+        CREATE VECTOR INDEX community_report_embedding IF NOT EXISTS
+        FOR (r:CommunityReport) ON r.embedding
+        OPTIONS { indexConfig: { `vector.dimensions`: 768, `vector.similarity_function`: 'cosine' } }
+        """,
     ];
 
     // written in batches through the UNWIND pattern from Chapter 9
@@ -74,7 +79,9 @@ public sealed class Neo4jVectorIndex(IDriver driver, IOptions<StorageOptions> op
             ? cypher
             : cypher.Replace("entity_embedding", VectorTargets.Neo4jIndex(target), StringComparison.Ordinal)
                     .Replace("MATCH (e:Entity)", $"MATCH (e:{VectorTargets.Neo4jLabel(target)})", StringComparison.Ordinal)
-                    .Replace("e.name AS name, e.type AS type", "null AS name, null AS type", StringComparison.Ordinal);
+                    .Replace("e.name AS name, e.type AS type",
+                        target == VectorTarget.CommunityReports ? "e.title AS name, null AS type" : "null AS name, null AS type",
+                        StringComparison.Ordinal);   // a report's title stands in for the name
     }
 
     /// <summary>True for calendar-versioned servers from 2026.01 on, where the SEARCH clause replaces queryNodes.</summary>

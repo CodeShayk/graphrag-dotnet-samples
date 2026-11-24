@@ -1,6 +1,7 @@
 using Contoso.Atlas.Core.Chunking;
 using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
+using Contoso.Atlas.Core.Reports;
 
 namespace Contoso.Atlas.Core.Storage;
 
@@ -67,4 +68,7 @@ public interface IGraphStore
 
     // Chapter 11: replaces every community, membership and parent link in one transaction (a rerun renumbers ids).
     Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken);
+
+    // Chapter 12: upserts reports (and HAS_REPORT on Neo4j); reports have no foreign key, so they outlive a re-cluster.
+    Task UpsertCommunityReportsAsync(IReadOnlyList<CommunityReport> reports, CancellationToken cancellationToken);
 }

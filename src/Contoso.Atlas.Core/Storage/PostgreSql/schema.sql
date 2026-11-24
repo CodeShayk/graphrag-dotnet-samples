@@ -73,3 +73,24 @@ CREATE TABLE IF NOT EXISTS community_members (
 );
 
 CREATE INDEX IF NOT EXISTS community_members_entity ON community_members (entity_id);
+
+-- Chapter 12, Listing 12.7: community reports. The embedding column needs pgvector, which vectors.sql also enables.
+CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE IF NOT EXISTS community_reports (
+    community_id         text PRIMARY KEY,      -- no foreign key: reports outlive a re-cluster
+    level                int NOT NULL,
+    findings             jsonb NOT NULL,
+    source_document_ids  text[] NOT NULL,
+    acl_groups           text[] NOT NULL,
+    flags                text[] NOT NULL,
+    title                text NOT NULL,
+    summary              text NOT NULL,
+    impact               double precision NOT NULL,
+    impact_explanation   text NOT NULL,
+    membership_hash      text NOT NULL,
+    prompt_version       text NOT NULL,
+    embedding_space      text,
+    embedding_input_hash text,
+    embedding            vector(768)            -- filled by Chapter 10's batcher in 12.5
+);

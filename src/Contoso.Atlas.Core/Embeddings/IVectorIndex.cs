@@ -5,6 +5,7 @@ public enum VectorTarget
 {
     Entities,
     TextUnits,
+    CommunityReports,   // Chapter 12
 }
 
 /// <summary>One vector to store on an existing node or row, with the space and input hash that produced it.</summary>
@@ -48,6 +49,7 @@ public static class VectorTargets
     {
         VectorTarget.Entities => "Entity",
         VectorTarget.TextUnits => "TextUnit",
+        VectorTarget.CommunityReports => "CommunityReport",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Not a vector target."),
     };
 
@@ -55,6 +57,7 @@ public static class VectorTargets
     {
         VectorTarget.Entities => "entity_embedding",
         VectorTarget.TextUnits => "text_unit_embedding",
+        VectorTarget.CommunityReports => "community_report_embedding",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Not a vector target."),
     };
 
@@ -62,8 +65,12 @@ public static class VectorTargets
     {
         VectorTarget.Entities => "entities",
         VectorTarget.TextUnits => "text_units",
+        VectorTarget.CommunityReports => "community_reports",
         _ => throw new ArgumentOutOfRangeException(nameof(target), target, "Not a vector target."),
     };
+
+    /// <summary>The key column of the target's table: community_reports is keyed by community_id.</summary>
+    public static string KeyColumn(VectorTarget target) => target == VectorTarget.CommunityReports ? "community_id" : "id";
 }
 
 /// <summary>Converts each backend's score to cosine similarity.</summary>

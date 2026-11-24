@@ -47,11 +47,20 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
         LIMIT @k;
         """;
 
-    /// <summary>The search for a target; only the whitelisted table varies, and text units have no name or type.</summary>
-    public static string SearchSql(VectorTarget target) => target == VectorTarget.Entities
-        ? EntitySearchSql
-        : EntitySearchSql.Replace("id, name, type,", "id, NULL::text AS name, NULL::text AS type,", StringComparison.Ordinal)
-                         .Replace("FROM entities", $"FROM {VectorTargets.Table(target)}", StringComparison.Ordinal);
+    /// <summary>
+    /// The search for a target; only whitelisted names vary. Text units have no name or type, and a report returns its
+    /// title as the name.
+    /// </summary>
+    public static string SearchSql(VectorTarget target) => target switch
+    {
+        VectorTarget.Entities => EntitySearchSql,
+        VectorTarget.CommunityReports => EntitySearchSql
+            .Replace("id, name, type,", "community_id, title AS name, NULL::text AS type,", StringComparison.Ordinal)
+            .Replace("FROM entities", "FROM community_reports", StringComparison.Ordinal),
+        _ => EntitySearchSql
+            .Replace("id, name, type,", "id, NULL::text AS name, NULL::text AS type,", StringComparison.Ordinal)
+            .Replace("FROM entities", $"FROM {VectorTargets.Table(target)}", StringComparison.Ordinal),
+    };
 
     public async Task EnsureIndexesAsync(CancellationToken ct)
     {
@@ -64,6 +73,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public async Task UpsertAsync(VectorTarget target, IReadOnlyList<VectorRecord> records, CancellationToken ct)
     {
         var table = VectorTargets.Table(target);
+        var key = VectorTargets.KeyColumn(target);
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         foreach (var batch in records.Chunk(_options.BatchSize))
         {
@@ -90,7 +100,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
             int written;
             await using (var update = new NpgsqlCommand(
                 $"UPDATE {table} t SET embedding = s.embedding, embedding_space = s.embedding_space, " +
-                "embedding_input_hash = s.embedding_input_hash FROM vectors_stage s WHERE t.id = s.id", conn, tx))
+                $"embedding_input_hash = s.embedding_input_hash FROM vectors_stage s WHERE t.{key} = s.id", conn, tx))
                 written = await update.ExecuteNonQueryAsync(ct);
 
             if (written != batch.Length)
@@ -162,7 +172,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public async Task<IReadOnlyDictionary<string, string>> GetInputHashesAsync(VectorTarget target, EmbeddingSpace space, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(
-            $"SELECT id, embedding_input_hash FROM {VectorTargets.Table(target)} WHERE embedding_space = @space");
+            $"SELECT {VectorTargets.KeyColumn(target)}, embedding_input_hash FROM {VectorTargets.Table(target)} WHERE embedding_space = @space");
         cmd.Parameters.AddWithValue("space", space.ToString());
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var hashes = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -173,7 +183,7 @@ public sealed class PostgresVectorIndex(NpgsqlDataSource dataSource, IOptions<St
     public async Task<IReadOnlyList<StoredVector>> ReadVectorsAsync(VectorTarget target, EmbeddingSpace space, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(
-            $"SELECT id, embedding FROM {VectorTargets.Table(target)} WHERE embedding_space = @space ORDER BY id");
+            $"SELECT {VectorTargets.KeyColumn(target)}, embedding FROM {VectorTargets.Table(target)} WHERE embedding_space = @space ORDER BY 1");
         cmd.Parameters.AddWithValue("space", space.ToString());
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         var vectors = new List<StoredVector>();
