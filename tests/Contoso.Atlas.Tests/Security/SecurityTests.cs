@@ -339,7 +339,7 @@ public sealed class SecurityTests
     [Fact]
     public void LabUsers_MatchTheApisDevelopmentScheme()
     {
-        foreach (var user in new[] { "samir", "priya", "tomas", "leah" })
+        foreach (var user in new[] { "samir", "priya", "tomas", "leah", "grace" })
             Assert.Equal(TestUsers.ScopeOf(user).Groups.Order(), LabUsers.Resolve(user).Groups.Order());
         Assert.Throws<Labs.LabUsageException>(() => LabUsers.Resolve("mallory"));
     }

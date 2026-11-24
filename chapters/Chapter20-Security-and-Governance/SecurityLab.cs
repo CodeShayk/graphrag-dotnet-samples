@@ -25,6 +25,7 @@ public static class LabUsers
         ["priya"] = AccessScope.Operator,
         ["tomas"] = AccessScope.Operator,
         ["leah"] = AccessScope.Operator,
+        ["grace"] = AccessScope.Operator,
     };
 
     public static AccessScope Resolve(string user) => Scopes.TryGetValue(user, out var scope) ? scope

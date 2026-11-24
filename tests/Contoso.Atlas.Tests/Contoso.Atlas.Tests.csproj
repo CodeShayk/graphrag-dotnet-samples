@@ -51,6 +51,7 @@
     <Compile Include="..\..\chapters\Chapter17-Hybrid-Retrieval-and-Routing\RouteLab.cs" Link="Labs\Chapter17\RouteLab.cs" />
     <Compile Include="..\..\chapters\Chapter19-Serving-Atlas\StreamLab.cs" Link="Labs\Chapter19\StreamLab.cs" />
     <Compile Include="..\..\chapters\Chapter20-Security-and-Governance\SecurityLab.cs;..\..\chapters\Shared\LabStore.Security.cs" Link="Labs\Chapter20\%(Filename)%(Extension)" />
+    <Compile Include="..\..\chapters\Chapter21-Atlas-End-to-End\SevenLab.cs" Link="Labs\Chapter21\SevenLab.cs" />
     <Compile Include="..\..\chapters\Chapter18-Evaluation\EvalLab.cs;..\..\chapters\Shared\LabStore.Evaluation.cs" Link="Labs\Chapter18\%(Filename)%(Extension)" />
   </ItemGroup>
 
