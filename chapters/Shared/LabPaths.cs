@@ -24,6 +24,15 @@ public static class LabPaths
     public static string Resolve(string path) =>
         Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(RepositoryRoot, path));
 
+    /// <summary>
+    /// A path a chapter prints as <c>captures/…</c> belongs to the running lab's captures folder; any other relative
+    /// path is resolved against the repository root, as <see cref="Resolve"/> does.
+    /// </summary>
+    public static string ResolveCapture(string path) =>
+        !Path.IsPathRooted(path) && (path.StartsWith("captures/", StringComparison.Ordinal) || path.StartsWith("captures\\", StringComparison.Ordinal))
+            ? Path.GetFullPath(Path.Combine(LabDirectory, path))
+            : Resolve(path);
+
     public static string Corpus(string? path)
     {
         var full = Resolve(path ?? DefaultCorpus);

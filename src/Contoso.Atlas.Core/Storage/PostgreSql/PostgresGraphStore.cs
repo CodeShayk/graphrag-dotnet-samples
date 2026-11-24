@@ -1,4 +1,5 @@
 using Contoso.Atlas.Core.Chunking;
+using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
 using Microsoft.Extensions.Options;
 using Npgsql;
@@ -363,5 +364,51 @@ public sealed class PostgresGraphStore(NpgsqlDataSource dataSource, IOptions<Sto
 
         await tx.CommitAsync(cancellationToken);
         return new DeletionResult(documentId, [.. gone], orphans, empty);
+    }
+
+    // ---------------------------------------------------------------- communities (Chapter 11)
+
+    public const string InsertCommunitiesSql = """
+        INSERT INTO communities (id, level, parent_id, size)
+        SELECT * FROM unnest(@ids::text[], @levels::int[], @parents::text[], @sizes::int[]);
+        """;
+
+    public const string InsertMembersSql = """
+        INSERT INTO community_members (community_id, entity_id)
+        SELECT * FROM unnest(@communityIds::text[], @entityIds::text[]);
+        """;
+
+    /// <summary>
+    /// One transaction: delete every community (the cascade clears the members), insert communities level by level so
+    /// every parent exists before its children, then the memberships, whose entity foreign key refuses unknown ids.
+    /// Reports carry no foreign key to communities, so they survive the replace.
+    /// </summary>
+    public async Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(cancellationToken);
+        await using var tx = await conn.BeginTransactionAsync(cancellationToken);
+
+        await using (var delete = new NpgsqlCommand("DELETE FROM communities", conn, tx))
+            await delete.ExecuteNonQueryAsync(cancellationToken);
+
+        foreach (var level in communities.GroupBy(c => c.Level).OrderBy(g => g.Key))
+        {
+            await using var insert = new NpgsqlCommand(InsertCommunitiesSql, conn, tx);
+            insert.Parameters.AddWithValue("ids", level.Select(c => c.Id).ToArray());
+            insert.Parameters.AddWithValue("levels", level.Select(c => c.Level).ToArray());
+            insert.Parameters.AddWithValue("parents", level.Select(c => c.ParentId).ToArray());
+            insert.Parameters.AddWithValue("sizes", level.Select(c => c.EntityIds.Count).ToArray());
+            await insert.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        foreach (var batch in communities.SelectMany(c => c.EntityIds.Select(e => (Community: c.Id, Entity: e))).Chunk(_options.BatchSize))
+        {
+            await using var members = new NpgsqlCommand(InsertMembersSql, conn, tx);
+            members.Parameters.AddWithValue("communityIds", batch.Select(m => m.Community).ToArray());
+            members.Parameters.AddWithValue("entityIds", batch.Select(m => m.Entity).ToArray());
+            await members.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await tx.CommitAsync(cancellationToken);
     }
 }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Contoso.Atlas.Core.Chunking;
+using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
 using Microsoft.Extensions.Options;
 using Neo4j.Driver;
@@ -22,6 +23,7 @@ public sealed class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> opt
         "CREATE CONSTRAINT text_unit_id IF NOT EXISTS FOR (u:TextUnit) REQUIRE u.id IS UNIQUE",
         "CREATE CONSTRAINT entity_id IF NOT EXISTS FOR (e:Entity) REQUIRE e.id IS UNIQUE",
         "CREATE INDEX entity_type IF NOT EXISTS FOR (e:Entity) ON (e.type)",
+        "CREATE CONSTRAINT community_id IF NOT EXISTS FOR (c:Community) REQUIRE c.id IS UNIQUE",   // Chapter 11
     ];
 
     /// <summary>The schema statements, in the order EnsureSchemaAsync runs them.</summary>
@@ -310,5 +312,53 @@ public sealed class Neo4jGraphStore(IDriver driver, IOptions<StorageOptions> opt
                 new RelationshipKey(r["sourceId"].As<string>(), r["targetId"].As<string>(), r["kind"].As<string>()));
             return new DeletionResult(documentId, [.. gone.Order(StringComparer.Ordinal)], orphans, empty);
         });
+    }
+
+    // ---------------------------------------------------------------- communities (Chapter 11, Listing 11.9)
+
+    public const string DeleteCommunitiesCypher = "MATCH (c:Community) DETACH DELETE c";
+
+    public const string WriteCommunitiesCypher = """
+        UNWIND $communities AS c
+        MERGE (n:Community {id: c.id})
+        SET n.level = c.level, n.size = size(c.entityIds)
+        WITH n, c
+        UNWIND c.entityIds AS entityId
+        MATCH (e:Entity {id: entityId})
+        MERGE (e)-[:IN_COMMUNITY]->(n)
+        RETURN count(*) AS memberships
+        """;
+
+    public const string WriteParentLinksCypher = """
+        UNWIND $communities AS c
+        WITH c WHERE c.parentId IS NOT NULL
+        MATCH (p:Community {id: c.parentId}), (child:Community {id: c.id})
+        MERGE (p)-[:PARENT_OF]->(child)
+        """;
+
+    public async Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var rows = communities.Select(c => new Dictionary<string, object?>
+        {
+            ["id"] = c.Id, ["level"] = c.Level, ["parentId"] = c.ParentId, ["entityIds"] = c.EntityIds.ToArray(),
+        }).ToList();
+        long sent = communities.Sum(c => c.EntityIds.Count);
+
+        await using var session = driver.AsyncSession(o => o.WithDatabase(_options.Neo4j.Database));
+        // One transaction whose lambda only runs statements, so a retry is safe. Deleting the communities also
+        // detaches their HAS_REPORT edges; the report nodes stay (Chapter 13 decides which to keep).
+        long memberships = await session.ExecuteWriteAsync(async tx =>
+        {
+            await (await tx.RunAsync(DeleteCommunitiesCypher)).ConsumeAsync();
+            long written = rows.Count == 0 ? 0
+                : (await (await tx.RunAsync(WriteCommunitiesCypher, new { communities = rows })).SingleAsync())["memberships"].As<long>();
+            await (await tx.RunAsync(WriteParentLinksCypher, new { communities = rows })).ConsumeAsync();
+            return written;
+        });
+
+        if (memberships != sent)
+            throw new InvalidOperationException(
+                $"Community write recorded {memberships} of {sent} memberships; an entity id is missing.");
     }
 }

@@ -1,3 +1,4 @@
+using Contoso.Atlas.Core.Communities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -15,6 +16,8 @@ public static class StorageServiceCollectionExtensions
         var section = configuration.GetSection("Atlas:Storage");
         services.Configure<StorageOptions>(section);
         services.AddSingleton<IValidateOptions<StorageOptions>, StorageOptionsValidator>();   // missing secrets fail clearly
+        services.Configure<ClusteringOptions>(configuration.GetSection(ClusteringOptions.SectionName));   // Chapter 11
+        services.AddSingleton<HierarchyBuilder>();
 
         switch (section["Provider"] ?? "Neo4j")
         {
@@ -26,6 +29,8 @@ public static class StorageServiceCollectionExtensions
                 });
                 services.AddSingleton<IGraphStore, Neo4j.Neo4jGraphStore>();
                 services.AddSingleton<Embeddings.IVectorIndex, Embeddings.Neo4j.Neo4jVectorIndex>();       // Chapter 10
+                services.AddSingleton<Communities.Neo4j.GdsCommunityDetector>();                            // Chapter 11
+                services.AddSingleton<ICommunityDetector>(sp => sp.GetRequiredService<Communities.Neo4j.GdsCommunityDetector>());
                 break;
             case "PostgreSql":
                 services.AddSingleton(sp =>
@@ -37,6 +42,9 @@ public static class StorageServiceCollectionExtensions
                 });
                 services.AddSingleton<IGraphStore, PostgreSql.PostgresGraphStore>();
                 services.AddSingleton<Embeddings.IVectorIndex, Embeddings.PostgreSql.PostgresVectorIndex>();   // Chapter 10
+                services.AddSingleton(sp => new Communities.InProcess.InProcessCommunityDetector(          // Chapter 11
+                    sp.GetRequiredService<NpgsqlDataSource>()));
+                services.AddSingleton<ICommunityDetector>(sp => sp.GetRequiredService<Communities.InProcess.InProcessCommunityDetector>());
                 break;
             case var other:
                 throw new InvalidOperationException(

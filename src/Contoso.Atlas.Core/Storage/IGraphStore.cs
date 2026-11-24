@@ -1,4 +1,5 @@
 using Contoso.Atlas.Core.Chunking;
+using Contoso.Atlas.Core.Communities;
 using Contoso.Atlas.Core.Parsing;
 
 namespace Contoso.Atlas.Core.Storage;
@@ -63,4 +64,7 @@ public interface IGraphStore
     Task<Neighbourhood> GetNeighbourhoodAsync(NeighbourhoodQuery query, CancellationToken cancellationToken);
     Task<IReadOnlyList<ProvenanceRecord>> GetProvenanceAsync(string entityId, CancellationToken cancellationToken);
     Task<DeletionResult> DeleteDocumentAsync(string documentId, CancellationToken cancellationToken);
+
+    // Chapter 11: replaces every community, membership and parent link in one transaction (a rerun renumbers ids).
+    Task ReplaceCommunitiesAsync(IReadOnlyList<GraphCommunity> communities, CancellationToken cancellationToken);
 }

@@ -17,8 +17,13 @@ public sealed class LabArgs
 
     public bool HelpRequested { get; private set; }
 
+    /// <summary>Plain arguments after the command, for commands named in <c>positional</c> (<c>diff a.json b.json</c>).</summary>
+    public IReadOnlyList<string> Positionals => _positionals;
+
+    private readonly List<string> _positionals = [];
+
     public static LabArgs Parse(string[] args, IReadOnlyDictionary<string, IReadOnlySet<string>> commands,
-        IReadOnlySet<string>? flags = null)
+        IReadOnlySet<string>? flags = null, IReadOnlySet<string>? positional = null)
     {
         if (args.Length == 0 || args[0] is "--help" or "-h" or "help")
             return new LabArgs(null) { HelpRequested = true };
@@ -33,7 +38,12 @@ public sealed class LabArgs
             var arg = args[i];
             if (arg is "--help" or "-h") { parsed.HelpRequested = true; continue; }
             if (!arg.StartsWith("--", StringComparison.Ordinal))
-                throw new LabUsageException($"Unexpected argument '{arg}'.");
+            {
+                if (positional?.Contains(command) != true)
+                    throw new LabUsageException($"Unexpected argument '{arg}'.");
+                parsed._positionals.Add(arg);
+                continue;
+            }
 
             var name = arg[2..];
             if (!allowed.Contains(name))

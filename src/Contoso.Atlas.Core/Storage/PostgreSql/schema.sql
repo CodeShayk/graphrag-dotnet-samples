@@ -57,3 +57,19 @@ CREATE TABLE IF NOT EXISTS relationships (
 CREATE INDEX IF NOT EXISTS mentions_entity      ON mentions (entity_id);
 CREATE INDEX IF NOT EXISTS relationships_target ON relationships (target_id);
 CREATE INDEX IF NOT EXISTS text_units_document  ON text_units (document_id);
+
+-- Chapter 11, Listing 11.10: communities and memberships. PARENT_OF is the parent_id foreign key.
+CREATE TABLE IF NOT EXISTS communities (
+    id        text PRIMARY KEY,
+    level     int  NOT NULL CHECK (level >= 0),
+    parent_id text REFERENCES communities (id) ON DELETE CASCADE,
+    size      int  NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS community_members (
+    community_id text NOT NULL REFERENCES communities (id) ON DELETE CASCADE,
+    entity_id    text NOT NULL REFERENCES entities (id)    ON DELETE CASCADE,
+    PRIMARY KEY (community_id, entity_id)
+);
+
+CREATE INDEX IF NOT EXISTS community_members_entity ON community_members (entity_id);
